@@ -1,0 +1,16 @@
+{
+    "num_examples": 100,
+    "max_steps": 1,
+    "batch_size": 1,
+    "learning_rate": 0.0002,
+    "training_steps": 1,
+    "training_time_seconds": 2797.9959223270416,
+    "final_train_loss": 1.7174214124679565,
+    "total_parameters": 1101174784,
+    "trainable_parameters": 1126400,
+    "trainable_percentage": 0.10229075496156657,
+    "adapter_size_mb": 4.307891845703125,
+    "device": "cpu",
+    "adapter_dir": "outputs/adapters/m2_sft_adapter",
+    "generated_text": "Below is an instruction that describes a task. Write a response that appropriately completes the request.\n\n### Instruction:\nWhat are the primary colors?\n\n### Response:\nThe primary colors are red, yellow, and blue."
+}

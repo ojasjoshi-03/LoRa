@@ -1,0 +1,83 @@
+# ===========================
+# Python
+# ===========================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+*.whl
+
+# ===========================
+# Virtual Environment
+# ===========================
+venv/
+.venv/
+env/
+.env/
+
+# ===========================
+# Environment Variables / Secrets
+# ===========================
+.env
+.env.*
+*.key
+*.secret
+*.pem
+
+# ===========================
+# pytest / testing
+# ===========================
+.pytest_cache/
+htmlcov/
+.coverage
+*.cover
+
+# ===========================
+# IDE / Editor
+# ===========================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.project
+.settings/
+
+# ===========================
+# OS-generated
+# ===========================
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ===========================
+# Hugging Face Cache
+# ===========================
+.cache/
+huggingface/
+
+# ===========================
+# Temporary / scratch files
+# ===========================
+tmp_test_output/
+*.tmp
+*.bak
+
+# ===========================
+# Large model weights (base models)
+# ===========================
+# NOTE: We include the small LoRA adapter (~4.3 MB)
+# but exclude full base model weights if downloaded
+models/
+*.bin
+!outputs/adapters/**/*.safetensors
+
+# ===========================
+# Antigravity / Gemini temp files
+# ===========================
+.gemini/
+.agents/

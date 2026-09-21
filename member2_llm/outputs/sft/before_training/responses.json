@@ -1,0 +1,5 @@
+{
+    "Give three tips for staying healthy.": "### Instruction:\nGive three tips for staying healthy.\n\n### Response:\n1. Exercise regularly: Regular exercise is essential for maintaining a healthy lifestyle. Set a goal for yourself and make it a priority.\n\n2. Eat a balanced diet: Eating a variety of",
+    "Explain the importance of open source software in one paragraph.": "### Instruction:\nExplain the importance of open source software in one paragraph.\n\n### Response:\nOpen source software is essential for software development because it allows developers to share their code with the community. This sharing of code allows for collaboration, feedback, and improvements, which ultimately leads to better software. Open source software also provides a platform for developers to",
+    "Write a short python function to calculate fibonacci numbers.": "### Instruction:\nWrite a short python function to calculate fibonacci numbers.\n\n### Response:\n```python\ndef fibonacci(n):\n    if n <= 1:\n        return n\n    else:\n        return fibonacci(n-1) + fibonacci(n-2)\n\nprint("
+}

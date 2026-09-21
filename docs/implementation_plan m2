@@ -1,0 +1,93 @@
+# Goal Description
+
+The goal of this implementation plan is to complete Milestone 2 (M2) — Local LoRA SFT Training for Member 2's module. The objective is to extend the foundational M1 code to support Supervised Fine-Tuning (SFT) using `trl` on a small instruction dataset.
+
+This covers:
+- A strict TRL compatibility test before training begins.
+- Using `TinyLlama/TinyLlama-1.1B-Chat-v1.0` as the M2 model, while keeping it configurable and preserving the M1 smoke test.
+- Using a 100-example subset of `tatsu-lab/alpaca` as a rapid feasibility experiment (not for drawing research-quality claims).
+- Implementing model-independent dataset formatters.
+- Implementing the SFT training loop wrapped in a clean `BaseAlignmentTrainer` interface.
+- Saving, reloading the LoRA adapter, and generating comparative text samples.
+- Recording actual training metrics, time, parameter counts, and adapter size in `results/M2_RESULTS.md`.
+
+## User Review Required
+
+> [!IMPORTANT]
+> The target model for M2 is `TinyLlama/TinyLlama-1.1B-Chat-v1.0`. If it fails to run in your available hardware during execution, the implementation will immediately STOP without switching models and report the specific hardware constraint (OOM) for your guidance on how to proceed.
+>
+> The 100-example `tatsu-lab/alpaca` subset is explicitly scoped as a **smoke/feasibility experiment** and will not be used to report generalization or final model quality.
+
+## Proposed Changes
+
+### Environment & TRL Compatibility
+- Verify existing M1 pinned packages.
+- Install `trl` only if it does not modify the core M1 dependencies (`torch`, `transformers`, `peft`).
+- Run a minimal `SFTTrainer` smoke test to verify API compatibility before applying it to TinyLlama.
+
+### Configuration
+#### [MODIFY] [configs/model.yaml](file:///c:/Users/joshi/Desktop/EDI/member2_llm/configs/model.yaml)
+Update to support a configurable model selection for M2 (`TinyLlama/TinyLlama-1.1B-Chat-v1.0`), alongside the existing M1 GPT-2 configuration.
+
+### Data Management
+#### [NEW] [data/__init__.py](file:///c:/Users/joshi/Desktop/EDI/member2_llm/data/__init__.py)
+#### [NEW] [data/dataset_manager.py](file:///c:/Users/joshi/Desktop/EDI/member2_llm/data/dataset_manager.py)
+Logic to load datasets from the Hugging Face Hub. It will specifically support slicing a 100-example subset for feasibility experiments.
+#### [NEW] [data/formatters.py](file:///c:/Users/joshi/Desktop/EDI/member2_llm/data/formatters.py)
+A structured, model-independent formatting layer that converts the Alpaca dataset into standard conversational text columns (utilizing HuggingFace's chat templates rather than hardcoding TinyLlama templates).
+
+### Training
+#### [NEW] [training/__init__.py](file:///c:/Users/joshi/Desktop/EDI/member2_llm/training/__init__.py)
+#### [NEW] [training/base_trainer.py](file:///c:/Users/joshi/Desktop/EDI/member2_llm/training/base_trainer.py)
+Abstract base class `BaseAlignmentTrainer(ABC)` defining the alignment pipeline interface.
+#### [NEW] [training/sft_trainer.py](file:///c:/Users/joshi/Desktop/EDI/member2_llm/training/sft_trainer.py)
+`SFTAlignmentTrainer` implementing the base interface, wrapping `trl.SFTTrainer`.
+#### [NEW] [training/training_args.py](file:///c:/Users/joshi/Desktop/EDI/member2_llm/training/training_args.py)
+Dataclasses for parsing training hyperparameters.
+
+### Evaluation & Generation
+#### [NEW] [evaluation/__init__.py](file:///c:/Users/joshi/Desktop/EDI/member2_llm/evaluation/__init__.py)
+#### [NEW] [evaluation/evaluator.py](file:///c:/Users/joshi/Desktop/EDI/member2_llm/evaluation/evaluator.py)
+Utility to handle metrics computation.
+#### [NEW] [evaluation/generation.py](file:///c:/Users/joshi/Desktop/EDI/member2_llm/evaluation/generation.py)
+Utility to generate and format comparative samples.
+
+### Experiments & Tests
+#### [NEW] [experiments/sft_experiment.py](file:///c:/Users/joshi/Desktop/EDI/member2_llm/experiments/sft_experiment.py)
+SFT Pipeline Execution Sequence:
+1. TRL compatibility test
+2. Tiny-model SFT smoke test (e.g. using `sshleifer/tiny-gpt2`)
+3. TinyLlama loading
+4. LoRA attachment
+5. 100-example dataset loading & formatting
+6. SFT Execution
+7. Metrics recording (training loss, steps, time, parameters, size)
+8. Adapter save
+9. Adapter reload
+10. Generation verification (before/after comparison)
+
+#### [NEW] [tests/test_sft.py](file:///c:/Users/joshi/Desktop/EDI/member2_llm/tests/test_sft.py)
+Add tests for:
+- TRL import compatibility
+- SFT trainer construction
+- Dataset loading and formatting
+- Adapter save/load integrity
+*(Note: M1 tests in `test_model_lora.py` will be completely preserved)*
+
+### Documentation
+#### [NEW] [results/M2_RESULTS.md](file:///c:/Users/joshi/Desktop/EDI/member2_llm/results/M2_RESULTS.md)
+Will capture the complete, actual measured output of M2 (environment, model, dataset configuration, training loss, time, parameter counts, adapter size, reload integrity, tests, limitations).
+#### [MODIFY] [docs/TECHNICAL_DECISIONS.md](file:///c:/Users/joshi/Desktop/EDI/member2_llm/docs/TECHNICAL_DECISIONS.md)
+Record the provisional decision to use `TinyLlama-1.1B-Chat-v1.0` as the first real training model.
+#### [MODIFY] [docs/BUILD_STATUS.md](file:///c:/Users/joshi/Desktop/EDI/member2_llm/docs/BUILD_STATUS.md)
+#### [MODIFY] [docs/MEMBER_2_ROADMAP.md](file:///c:/Users/joshi/Desktop/EDI/member2_llm/docs/MEMBER_2_ROADMAP.md)
+
+## Verification Plan
+
+### Automated Tests
+- Run `pytest tests/test_model_lora.py` to ensure M1 integrity.
+- Run `pytest tests/test_sft.py` to ensure dataset formatting and trainer construction succeed.
+
+### Failure Protocol & Execution
+- Run `python experiments/sft_experiment.py`. If hardware constraints prevent TinyLlama from running, execution will STOP, and I will report the hardware available, the error, and the memory requirement observed.
+- If successful, record all training metrics into `M2_RESULTS.md` and wait for review without proceeding to any later milestones.

@@ -1,0 +1,9 @@
+model:
+  name_or_path: "sshleifer/tiny-gpt2"
+  dtype: "float32"
+
+lora:
+  r: 8
+  alpha: 16
+  dropout: 0.05
+  target_modules: ["c_attn"] # Typical target module for GPT-2 architectures

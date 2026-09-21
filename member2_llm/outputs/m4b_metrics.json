@@ -1,0 +1,34 @@
+{
+  "model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0",
+  "lora_r": 8,
+  "lora_alpha": 16,
+  "lora_dropout": 0.05,
+  "target_modules": [
+    "q_proj",
+    "v_proj"
+  ],
+  "num_clients": 2,
+  "num_rounds": 1,
+  "local_steps_per_client": 1,
+  "dataset_examples_per_client": [
+    5,
+    5
+  ],
+  "total_examples": 10,
+  "num_tensors": 88,
+  "total_parameters": 1126400,
+  "client_losses": {
+    "client_0": 1.6313457489013672,
+    "client_1": 2.863720178604126
+  },
+  "client_delta_norms": {
+    "client_0": 0.21136873960494995,
+    "client_1": 0.21162937581539154
+  },
+  "aggregated_delta_norm": 0.1685120314359665,
+  "initial_global_norm": 10.834303855895996,
+  "final_global_norm": 10.837769508361816,
+  "global_diff_norm": 0.1685120314359665,
+  "server_elapsed_sec": 9.433165700000245,
+  "total_elapsed_sec": 21.756404399871826
+}

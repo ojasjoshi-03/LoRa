@@ -1,0 +1,101 @@
+# Implementation Plan: M4-B — Real Local SFT Inside Flower
+
+Integrate a minimal, real TinyLlama + LoRA local SFT training step inside Flower's client lifecycle (`LoRADeltaClient`), replacing synthetic updates with real forward/backward passes while preserving the exact 88-tensor M3 LoRA contract, parameter ordering, shapes, and server-side weighted delta aggregation.
+
+## User Review Required
+
+> [!IMPORTANT]
+> - **CPU Execution & Model Caching**: Base model weights (TinyLlama-1.1B) take ~7-8s to load on CPU and each local step takes ~3.5s. To keep tests fast and deterministic, clients will load model/tokenizer on demand or share a cached base model instance while maintaining isolated local LoRA state, running exactly 1 controlled SFT step.
+> - **Backward Compatibility**: To preserve existing M3 and M4 fast synthetic tests, `LoRADeltaClient` and `run_federated_simulation` will support real local SFT (`use_real_sft=True`) while maintaining full backwards compatibility for existing synthetic tests.
+
+## Inspection & Recovery Report
+
+We completed the required 10-point inspection:
+1. `federated/client.py`: Uses `LoRADeltaClient(NumPyClient)` and `LocalClientProxy`. Currently generates synthetic Gaussian deltas in `fit()`.
+2. `federated/simulation.py`: Runs a server with `FedAvgLoRADelta` and client proxies. Returns comprehensive round and L2 norm statistics.
+3. `federated/parameter_utils.py`: Converts between `Dict[str, torch.Tensor]`, `List[np.ndarray]`, and Flower `Parameters`. Functions include `compute_lora_delta` and `apply_lora_delta`.
+4. `federated/strategy.py`: `FedAvgLoRADelta(FedAvg)` implements sample-weighted aggregation `global[p] = global[p] + sum(n_i / N * delta_i[p])`.
+5. `data/dataset_manager.py`: Loads HF datasets with deterministic splits (`split="train[:100]"`).
+6. `data/formatters.py`: Model-independent `alpaca_formatter` formatting instruction/input/output into standard prompt text.
+7. `configs/tinyllama.yaml`: Points to `TinyLlama/TinyLlama-1.1B-Chat-v1.0`, LoRA rank 8, alpha 16, dropout 0.05, target modules `["q_proj", "v_proj"]`.
+8. `outputs/adapters/m2_sft_adapter/`: Contains 88 LoRA tensors with exactly 1,126,400 parameters.
+9. Existing M2-C training code (`training/m2_sft_train.py`): Verified LoRA attachment, SFT configuration, and parameter statistics.
+10. Current test suite: All 5 M3 tests and all 5 M4 tests currently pass. A scratch test verified that 1 real SFT step on CPU takes only 3.53s and extracts the exact 88 tensors.
+
+## Proposed Changes
+
+Grouped by component:
+
+### Federated Client & Simulation
+
+#### [MODIFY] [client.py](file:///c:/Users/joshi/Desktop/EDI/member2_llm/federated/client.py)
+- Update `LoRADeltaClient` to support real local SFT mode (`use_real_sft=True`):
+  1. Receive global LoRA parameters from Flower server (`fit(parameters, config)`).
+  2. Instantiate / configure TinyLlama + LoRA model (using existing `configs/tinyllama.yaml`).
+  3. Load the received global LoRA parameters using `peft.set_peft_model_state_dict`.
+  4. Load private local slice of Alpaca formatted dataset (deterministic slice per `cid`).
+  5. Run exactly 1 controlled local SFT step (forward, loss backward, optimizer step).
+  6. Extract local LoRA parameters using `peft.get_peft_model_state_dict`.
+  7. Compute $\Delta\text{LoRA} = \text{local\_LoRA} - \text{global\_LoRA}$ using `compute_lora_delta`.
+  8. Return $\Delta\text{LoRA}$ as `List[np.ndarray]` alongside sample count and metrics (`loss`, `delta_norm`).
+  9. Maintain synthetic mode fallback when `use_real_sft=False` to preserve existing zero-overhead tests.
+
+#### [MODIFY] [simulation.py](file:///c:/Users/joshi/Desktop/EDI/member2_llm/federated/simulation.py)
+- Add parameter `use_real_sft: bool = False` (or dedicated helper `run_real_federated_simulation`).
+- When `use_real_sft=True`:
+  - Runs 2 clients, 1 federated round, 1 local step each, on CPU.
+  - Distributes small private subsets (e.g. 5 examples for client 0, 5 examples for client 1).
+  - Collects real training losses, non-zero $\Delta\text{LoRA}$ norms, and verifies server-side aggregation.
+
+---
+
+### Tests
+
+#### [NEW] [test_real_local_sft.py](file:///c:/Users/joshi/Desktop/EDI/member2_llm/tests/test_real_local_sft.py)
+Add targeted unit and integration tests verifying all 9 required criteria:
+1. Client receives global LoRA parameters.
+2. Real TinyLlama LoRA model is constructed.
+3. Exactly one local SFT step completes on CPU.
+4. Returned update contains exactly 88 LoRA tensors.
+5. Returned tensor shapes and keys match M3 contract.
+6. $\Delta\text{LoRA}$ is non-zero (weights updated by gradient step).
+7. Server weighted aggregation accumulates updates into global LoRA parameters.
+8. Verify existing M3 tests still pass (`test_compression.py`).
+9. Verify existing M4 tests still pass (`test_federated_integration.py`).
+
+---
+
+### Results & Documentation
+
+#### [NEW] [M4B_REAL_LOCAL_SFT_RESULTS.md](file:///c:/Users/joshi/Desktop/EDI/member2_llm/results/M4B_REAL_LOCAL_SFT_RESULTS.md)
+Document real execution results:
+- Model (`TinyLlama/TinyLlama-1.1B-Chat-v1.0`)
+- LoRA configuration (r=8, alpha=16, dropout=0.05, `["q_proj", "v_proj"]`)
+- Dataset size per client
+- Local steps (1)
+- Number of clients (2) & rounds (1)
+- Training runtime & step loss per client
+- Number of LoRA tensors (88) & parameter count (1,126,400)
+- $\Delta\text{LoRA}$ norm per client & aggregated delta norm
+- Aggregation verification
+- Test suite outcomes
+
+#### [MODIFY] [BUILD_STATUS.md](file:///c:/Users/joshi/Desktop/EDI/member2_llm/docs/BUILD_STATUS.md)
+Update status to:
+`M4-B — REAL LOCAL SFT FEDERATED INTEGRATION — PASS` only after all tests succeed.
+
+## Verification Plan
+
+### Automated Tests
+1. Run real local SFT unit & simulation tests:
+   ```powershell
+   .\venv\Scripts\python.exe -m pytest tests/test_real_local_sft.py -v
+   ```
+2. Run full regression suite (M2, M3, M4, M4-B):
+   ```powershell
+   .\venv\Scripts\python.exe -m pytest tests/test_compression.py tests/test_federated_integration.py tests/test_real_local_sft.py -v
+   ```
+3. Run standalone simulation script verification:
+   ```powershell
+   .\venv\Scripts\python.exe -m federated.simulation
+   ```

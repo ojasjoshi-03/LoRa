@@ -1,0 +1,9 @@
+model:
+  name_or_path: "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  dtype: "float32"
+
+lora:
+  r: 8
+  alpha: 16
+  dropout: 0.05
+  target_modules: ["q_proj", "v_proj"]

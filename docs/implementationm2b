@@ -1,0 +1,40 @@
+# M2-B Implementation Plan
+
+## Goal Description
+Prepare the model and dataset for SFT training by transitioning from the M1 dummy model to the target M2 model (`TinyLlama/TinyLlama-1.1B-Chat-v1.0`) and target dataset (`tatsu-lab/alpaca`), without beginning the actual training yet.
+
+## Proposed Changes
+
+### Configuration
+- Create a new configuration file for TinyLlama (e.g. `configs/tinyllama.yaml`) to preserve the M1 `tiny-gpt2` configuration.
+- Set `name_or_path: "TinyLlama/TinyLlama-1.1B-Chat-v1.0"`.
+- Determine correct LoRA target modules for TinyLlama (Llama models typically use `["q_proj", "v_proj"]` or `["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]`). We will target `["q_proj", "v_proj"]` as a standard starting point for LLaMA-based architectures.
+
+### Data Layer
+- **[NEW] `data/__init__.py`**
+- **[NEW] `data/dataset_manager.py`**: Will handle downloading and loading datasets via the `datasets` library. We will configure it to stream or selectively load only the first 100 examples to meet the requirement.
+- **[NEW] `data/formatters.py`**: Will contain a model-independent formatting function that formats `instruction`, `input`, and `output` fields into a single text prompt string.
+
+### Testing
+- **[NEW] `tests/test_m2_model.py`**: To verify TinyLlama loading, tokenizer loading, and LoRA attachment.
+- **[NEW] `tests/test_dataset.py`**: To verify dataset loading, 100-example limit, field presence, and formatting.
+
+### Scripts & Results
+- **[NEW] `experiments/m2_smoke_test.py`**: Script to execute the pipeline (Model + LoRA + Dataset) and print representative examples and parameter stats to fulfill SFT Readiness.
+- **[NEW] `results/M2_RESULTS.md`**: To record the specific metrics (model, tokenizer, dataset stats, LoRA config, parameter counts, validation results).
+
+## Open Questions
+
+> [!IMPORTANT]
+> 1. Are you okay with targeting `["q_proj", "v_proj"]` for the TinyLlama LoRA configuration?
+> 2. For the dataset text formatting, do you prefer a specific prompt format (e.g., standard Alpaca prompt template) in `data/formatters.py`?
+
+## Verification Plan
+
+### Automated Tests
+- `pytest tests/test_m2_model.py`
+- `pytest tests/test_dataset.py`
+- Run existing M1 tests (`pytest tests/`) to ensure no regressions.
+
+### Manual Verification
+- Run `experiments/m2_smoke_test.py` to observe that exactly 100 formatted examples are loaded and the model parameter statistics are printed accurately.
