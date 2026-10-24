@@ -1,0 +1,199 @@
+{
+  "milestone": "M5-A",
+  "status": "PASS",
+  "model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0",
+  "synthetic_simulation": {
+    "num_clients": 2,
+    "num_rounds": 2,
+    "num_tensors": 88,
+    "total_parameters": 1126400,
+    "client_sample_counts": [
+      60,
+      40
+    ],
+    "diff_norm": 10.687509536743164,
+    "elapsed_sec": 1.026451826095581,
+    "compression_summary": {
+      "total_original_bytes": 9034240,
+      "total_compressed_bytes": 1993686,
+      "overall_compression_ratio": 4.531425710969531,
+      "per_client": {
+        "client_0": {
+          "cid": "client_0",
+          "round": 2,
+          "original_payload_bytes": 4517120,
+          "uncompressed_flower_bytes": 4516864,
+          "compressed_payload_bytes": 996851,
+          "compression_ratio": 4.531389345047555,
+          "flower_compression_ratio": 4.5311325363569885,
+          "statistic": "Frobenius Norm",
+          "threshold": 1.2762705087661743,
+          "min_norm": 0.4389709234237671,
+          "max_norm": 1.2942416667938232,
+          "high_tier_count": 44,
+          "low_tier_count": 44,
+          "total_elements": 1126400,
+          "retained_params": 923648,
+          "overall_sparsity": 0.18000000000000005
+        },
+        "client_1": {
+          "cid": "client_1",
+          "round": 2,
+          "original_payload_bytes": 4517120,
+          "uncompressed_flower_bytes": 4516864,
+          "compressed_payload_bytes": 996835,
+          "compression_ratio": 4.531462077475209,
+          "flower_compression_ratio": 4.531205264662657,
+          "statistic": "Frobenius Norm",
+          "threshold": 1.2773761749267578,
+          "min_norm": 0.43983346223831177,
+          "max_norm": 1.2954306602478027,
+          "high_tier_count": 44,
+          "low_tier_count": 44,
+          "total_elements": 1126400,
+          "retained_params": 923648,
+          "overall_sparsity": 0.18000000000000005
+        }
+      }
+    },
+    "client_compression_metrics": {
+      "client_0": {
+        "cid": "client_0",
+        "round": 2,
+        "original_payload_bytes": 4517120,
+        "uncompressed_flower_bytes": 4516864,
+        "compressed_payload_bytes": 996851,
+        "compression_ratio": 4.531389345047555,
+        "flower_compression_ratio": 4.5311325363569885,
+        "statistic": "Frobenius Norm",
+        "threshold": 1.2762705087661743,
+        "min_norm": 0.4389709234237671,
+        "max_norm": 1.2942416667938232,
+        "high_tier_count": 44,
+        "low_tier_count": 44,
+        "total_elements": 1126400,
+        "retained_params": 923648,
+        "overall_sparsity": 0.18000000000000005
+      },
+      "client_1": {
+        "cid": "client_1",
+        "round": 2,
+        "original_payload_bytes": 4517120,
+        "uncompressed_flower_bytes": 4516864,
+        "compressed_payload_bytes": 996835,
+        "compression_ratio": 4.531462077475209,
+        "flower_compression_ratio": 4.531205264662657,
+        "statistic": "Frobenius Norm",
+        "threshold": 1.2773761749267578,
+        "min_norm": 0.43983346223831177,
+        "max_norm": 1.2954306602478027,
+        "high_tier_count": 44,
+        "low_tier_count": 44,
+        "total_elements": 1126400,
+        "retained_params": 923648,
+        "overall_sparsity": 0.18000000000000005
+      }
+    }
+  },
+  "real_sft_simulation": {
+    "num_clients": 2,
+    "num_rounds": 1,
+    "num_tensors": 88,
+    "total_parameters": 1126400,
+    "client_sample_counts": [
+      5,
+      5
+    ],
+    "client_losses": {
+      "client_0": 1.6315815448760986,
+      "client_1": 2.8638498783111572
+    },
+    "client_delta_norms": {
+      "client_0": 0.21137776970863342,
+      "client_1": 0.21163620054721832
+    },
+    "diff_norm": 0.15344949066638947,
+    "elapsed_sec": 45.26596117019653,
+    "compression_summary": {
+      "total_original_bytes": 9034240,
+      "total_compressed_bytes": 1994075,
+      "overall_compression_ratio": 4.530541729874754,
+      "per_client": {
+        "client_0": {
+          "cid": "client_0",
+          "round": 1,
+          "original_payload_bytes": 4517120,
+          "uncompressed_flower_bytes": 4516864,
+          "compressed_payload_bytes": 997039,
+          "compression_ratio": 4.530534913879999,
+          "flower_compression_ratio": 4.530278153612848,
+          "statistic": "Frobenius Norm",
+          "threshold": 0.025515370070934296,
+          "min_norm": 0.009050100110471249,
+          "max_norm": 0.025591682642698288,
+          "high_tier_count": 44,
+          "low_tier_count": 44,
+          "total_elements": 1126400,
+          "retained_params": 923648,
+          "overall_sparsity": 0.18000000000000005
+        },
+        "client_1": {
+          "cid": "client_1",
+          "round": 1,
+          "original_payload_bytes": 4517120,
+          "uncompressed_flower_bytes": 4516864,
+          "compressed_payload_bytes": 997036,
+          "compression_ratio": 4.530548545890018,
+          "flower_compression_ratio": 4.530291784850296,
+          "statistic": "Frobenius Norm",
+          "threshold": 0.0255423029884696,
+          "min_norm": 0.009049519896507263,
+          "max_norm": 0.02559415064752102,
+          "high_tier_count": 44,
+          "low_tier_count": 44,
+          "total_elements": 1126400,
+          "retained_params": 923648,
+          "overall_sparsity": 0.18000000000000005
+        }
+      }
+    },
+    "client_compression_metrics": {
+      "client_0": {
+        "cid": "client_0",
+        "round": 1,
+        "original_payload_bytes": 4517120,
+        "uncompressed_flower_bytes": 4516864,
+        "compressed_payload_bytes": 997039,
+        "compression_ratio": 4.530534913879999,
+        "flower_compression_ratio": 4.530278153612848,
+        "statistic": "Frobenius Norm",
+        "threshold": 0.025515370070934296,
+        "min_norm": 0.009050100110471249,
+        "max_norm": 0.025591682642698288,
+        "high_tier_count": 44,
+        "low_tier_count": 44,
+        "total_elements": 1126400,
+        "retained_params": 923648,
+        "overall_sparsity": 0.18000000000000005
+      },
+      "client_1": {
+        "cid": "client_1",
+        "round": 1,
+        "original_payload_bytes": 4517120,
+        "uncompressed_flower_bytes": 4516864,
+        "compressed_payload_bytes": 997036,
+        "compression_ratio": 4.530548545890018,
+        "flower_compression_ratio": 4.530291784850296,
+        "statistic": "Frobenius Norm",
+        "threshold": 0.0255423029884696,
+        "min_norm": 0.009049519896507263,
+        "max_norm": 0.02559415064752102,
+        "high_tier_count": 44,
+        "low_tier_count": 44,
+        "total_elements": 1126400,
+        "retained_params": 923648,
+        "overall_sparsity": 0.18000000000000005
+      }
+    }
+  }
+}

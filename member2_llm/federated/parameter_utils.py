@@ -66,6 +66,54 @@ def flower_parameters_to_ndarrays(parameters: flwr_common.Parameters) -> List[np
     return flwr_common.parameters_to_ndarrays(parameters)
 
 
+ADAPTIVE_BUNDLE_TENSOR_TYPE = "adaptive_bundle"
+
+
+def adaptive_bundle_to_flower_parameters(bundle_bytes: bytes) -> flwr_common.Parameters:
+    """
+    Wraps serialized adaptive bundle bytes into Flower's Parameters object
+    with an explicit, unambiguous tensor_type.
+
+    Args:
+        bundle_bytes: Binary bytes produced by serialize_adaptive_bundle().
+
+    Returns:
+        flwr_common.Parameters: Flower Parameters holding the compressed payload.
+    """
+    if not isinstance(bundle_bytes, (bytes, bytearray)):
+        raise TypeError(f"bundle_bytes must be bytes, got {type(bundle_bytes)}.")
+    return flwr_common.Parameters(
+        tensors=[bytes(bundle_bytes)],
+        tensor_type=ADAPTIVE_BUNDLE_TENSOR_TYPE,
+    )
+
+
+def flower_parameters_to_adaptive_bundle(parameters: flwr_common.Parameters) -> bytes:
+    """
+    Extracts serialized adaptive bundle bytes from Flower's Parameters object.
+    Validates tensor_type and structure explicitly.
+
+    Args:
+        parameters: Flower Parameters object.
+
+    Returns:
+        bytes: Serialized adaptive bundle bytes suitable for deserialize_adaptive_bundle().
+    """
+    if not isinstance(parameters, flwr_common.Parameters):
+        raise TypeError(f"Expected flwr.common.Parameters, got {type(parameters)}.")
+    if parameters.tensor_type != ADAPTIVE_BUNDLE_TENSOR_TYPE:
+        raise ValueError(
+            f"Expected parameter tensor_type '{ADAPTIVE_BUNDLE_TENSOR_TYPE}', "
+            f"got '{parameters.tensor_type}'."
+        )
+    if len(parameters.tensors) != 1:
+        raise ValueError(
+            f"Malformed adaptive bundle: expected exactly 1 tensor payload block, "
+            f"got {len(parameters.tensors)}."
+        )
+    return parameters.tensors[0]
+
+
 def compute_lora_delta(
     local_lora: Dict[str, torch.Tensor],
     global_lora: Dict[str, torch.Tensor]

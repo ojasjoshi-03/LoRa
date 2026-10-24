@@ -12,7 +12,11 @@ from federated.parameter_utils import (
     ndarrays_to_lora_dict,
     lora_dict_to_ndarrays,
     compute_lora_delta,
+    adaptive_bundle_to_flower_parameters,
+    flower_parameters_to_adaptive_bundle,
 )
+from compression.adaptive_policy import AdaptiveCompressionPolicy
+from compression.serializer import serialize_adaptive_bundle, serialize_baseline_fp32
 
 
 import threading
@@ -27,6 +31,7 @@ class LoRADeltaClient(NumPyClient):
     Supports both:
     - Real local SFT step execution on TinyLlama + LoRA using PyTorch/PEFT (use_real_sft=True)
     - Deterministic synthetic parameter updates for fast protocol testing (use_real_sft=False)
+    - Optional adaptive compression of local ΔLoRA update payload (use_adaptive_compression=True)
     """
 
     def __init__(
@@ -44,10 +49,13 @@ class LoRADeltaClient(NumPyClient):
         learning_rate: float = 2e-4,
         max_seq_length: int = 128,
         device: str = "cpu",
+        use_adaptive_compression: bool = False,
+        adaptive_pruning_sparsity: float = 0.50,
+        adaptive_policy: Optional[AdaptiveCompressionPolicy] = None,
     ):
         self.cid = cid
         self.num_examples = num_examples
-        self.parameter_keys = parameter_keys or []
+        self.parameter_keys = list(parameter_keys) if parameter_keys is not None else []
         self.parameter_shapes = parameter_shapes or {}
         self.synthetic_step_scale = synthetic_step_scale
         self.seed = seed
@@ -58,10 +66,20 @@ class LoRADeltaClient(NumPyClient):
         self.learning_rate = learning_rate
         self.max_seq_length = max_seq_length
         self.device = device
+        self.use_adaptive_compression = use_adaptive_compression
+        self.adaptive_pruning_sparsity = adaptive_pruning_sparsity
+        if adaptive_policy is not None:
+            self.adaptive_policy = adaptive_policy
+        elif use_adaptive_compression:
+            self.adaptive_policy = AdaptiveCompressionPolicy(pruning_sparsity=adaptive_pruning_sparsity)
+        else:
+            self.adaptive_policy = None
         self.current_parameters: Optional[List[np.ndarray]] = None
         self.fit_call_count = 0
         self.last_loss: Optional[float] = None
         self.last_delta_norm: Optional[float] = None
+        self.last_compressed_payload: Optional[bytes] = None
+        self.last_compression_metrics: Optional[Dict[str, Any]] = None
 
     def get_parameters(self, config: Dict[str, flwr_common.Scalar]) -> List[np.ndarray]:
         """
@@ -84,16 +102,79 @@ class LoRADeltaClient(NumPyClient):
     ) -> Tuple[List[np.ndarray], int, Dict[str, flwr_common.Scalar]]:
         """
         Executes a local round. Computes ΔLoRA = local_updated - global.
+        If adaptive compression is configured, converts deltas to a named tensor dict,
+        compresses via AdaptiveCompressionPolicy, serializes the bundle, and records metrics.
         Returns the delta ndarrays, sample count, and training metrics.
         """
         self.set_parameters(parameters)
         self.fit_call_count += 1
         current_round = int(config.get("server_round", self.fit_call_count))
+        self.last_compressed_payload = None
+        self.last_compression_metrics = None
 
         if self.use_real_sft:
-            return self._fit_real_sft(parameters, current_round)
+            deltas, num_examples, metrics = self._fit_real_sft(parameters, current_round)
         else:
-            return self._fit_synthetic(parameters, current_round)
+            deltas, num_examples, metrics = self._fit_synthetic(parameters, current_round)
+
+        use_adaptive = bool(config.get("use_adaptive_compression", self.use_adaptive_compression))
+        if use_adaptive:
+            if self.adaptive_policy is None:
+                self.adaptive_policy = AdaptiveCompressionPolicy(pruning_sparsity=self.adaptive_pruning_sparsity)
+
+            if not self.parameter_keys:
+                raise ValueError(
+                    f"Client '{self.cid}' requires parameter_keys for adaptive compression, "
+                    f"but parameter_keys are unavailable."
+                )
+            if len(self.parameter_keys) != len(deltas):
+                raise ValueError(
+                    f"Client '{self.cid}' parameter_keys count ({len(self.parameter_keys)}) "
+                    f"does not match delta tensors count ({len(deltas)})."
+                )
+
+            delta_dict = ndarrays_to_lora_dict(deltas, self.parameter_keys)
+            compressed_bundle, comp_report = self.adaptive_policy.compress(delta_dict)
+            compressed_bytes = serialize_adaptive_bundle(compressed_bundle)
+
+            baseline_bytes = len(serialize_baseline_fp32(delta_dict))
+            flower_bytes = sum(len(t) for t in ndarrays_to_flower_parameters(deltas).tensors)
+            comp_bytes_len = len(compressed_bytes)
+            comp_ratio = float(baseline_bytes / comp_bytes_len) if comp_bytes_len > 0 else 1.0
+            flower_comp_ratio = float(flower_bytes / comp_bytes_len) if comp_bytes_len > 0 else 1.0
+
+            self.last_compressed_payload = compressed_bytes
+            self.last_compression_metrics = {
+                "cid": self.cid,
+                "round": current_round,
+                "original_payload_bytes": baseline_bytes,
+                "uncompressed_flower_bytes": flower_bytes,
+                "compressed_payload_bytes": comp_bytes_len,
+                "compression_ratio": comp_ratio,
+                "flower_compression_ratio": flower_comp_ratio,
+                "statistic": comp_report["statistic"],
+                "threshold": float(comp_report["threshold"]),
+                "min_norm": float(comp_report["min_norm"]),
+                "max_norm": float(comp_report["max_norm"]),
+                "high_tier_count": int(comp_report["high_tier_count"]),
+                "low_tier_count": int(comp_report["low_tier_count"]),
+                "total_elements": int(comp_report["total_elements"]),
+                "retained_params": int(comp_report["retained_params"]),
+                "overall_sparsity": float(comp_report["overall_sparsity"]),
+            }
+
+            metrics["use_adaptive_compression"] = True
+            metrics["original_payload_bytes"] = baseline_bytes
+            metrics["uncompressed_flower_bytes"] = flower_bytes
+            metrics["compressed_payload_bytes"] = comp_bytes_len
+            metrics["compression_ratio"] = comp_ratio
+            metrics["flower_compression_ratio"] = flower_comp_ratio
+            metrics["compression_threshold"] = float(comp_report["threshold"])
+            metrics["compression_high_tier_count"] = int(comp_report["high_tier_count"])
+            metrics["compression_low_tier_count"] = int(comp_report["low_tier_count"])
+            metrics["compression_sparsity"] = float(comp_report["overall_sparsity"])
+
+        return deltas, num_examples, metrics
 
     def _fit_synthetic(
         self,
@@ -240,9 +321,18 @@ class LocalClientProxy(ClientProxy):
         try:
             ndarrays = flower_parameters_to_ndarrays(ins.parameters)
             deltas, num_examples, metrics = self.client.fit(ndarrays, ins.config)
+
+            use_adaptive = bool(ins.config.get("use_adaptive_compression", False)) or getattr(
+                self.client, "use_adaptive_compression", False
+            )
+            if use_adaptive and getattr(self.client, "last_compressed_payload", None) is not None:
+                params = adaptive_bundle_to_flower_parameters(self.client.last_compressed_payload)
+            else:
+                params = ndarrays_to_flower_parameters(deltas)
+
             return flwr_common.FitRes(
                 status=flwr_common.Status(flwr_common.Code.OK, "Success"),
-                parameters=ndarrays_to_flower_parameters(deltas),
+                parameters=params,
                 num_examples=num_examples,
                 metrics=metrics,
             )

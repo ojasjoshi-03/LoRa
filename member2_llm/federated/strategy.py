@@ -1,5 +1,6 @@
 from typing import Any, Dict, List, Optional, Tuple, Union
 import numpy as np
+import torch
 import flwr.common as flwr_common
 from flwr.server.client_proxy import ClientProxy
 from flwr.server.strategy import FedAvg
@@ -8,7 +9,11 @@ from federated.parameter_utils import (
     compute_weighted_delta_average,
     ndarrays_to_flower_parameters,
     flower_parameters_to_ndarrays,
+    ADAPTIVE_BUNDLE_TENSOR_TYPE,
+    flower_parameters_to_adaptive_bundle,
 )
+from compression.adaptive_policy import AdaptiveCompressionPolicy
+from compression.serializer import deserialize_adaptive_bundle
 
 
 class FedAvgLoRADelta(FedAvg):
@@ -21,6 +26,10 @@ class FedAvgLoRADelta(FedAvg):
     Clients send their local delta updates (delta = local_lora - global_lora).
     The server weights each client's delta by its sample count n_i and accumulates
     the resulting weighted average directly into the server's global LoRA weights.
+
+    Supports optional, disabled-by-default adaptive compression (use_adaptive_compression=True):
+    Deserializes adaptive bundles, reconstructs floating-point tensors, verifies keys and shapes,
+    and then executes the weighted FedAvg formula.
     """
 
     def __init__(
@@ -34,6 +43,9 @@ class FedAvgLoRADelta(FedAvg):
         min_evaluate_clients: int = 0,
         fraction_fit: float = 1.0,
         fraction_evaluate: float = 0.0,
+        use_adaptive_compression: bool = False,
+        adaptive_pruning_sparsity: float = 0.50,
+        adaptive_policy: Optional[AdaptiveCompressionPolicy] = None,
         **kwargs,
     ):
         if initial_parameters is not None:
@@ -58,6 +70,14 @@ class FedAvgLoRADelta(FedAvg):
         )
 
         self.parameter_keys = parameter_keys
+        self.use_adaptive_compression = use_adaptive_compression
+        self.adaptive_pruning_sparsity = adaptive_pruning_sparsity
+        if adaptive_policy is not None:
+            self.adaptive_policy = adaptive_policy
+        elif use_adaptive_compression:
+            self.adaptive_policy = AdaptiveCompressionPolicy(pruning_sparsity=adaptive_pruning_sparsity)
+        else:
+            self.adaptive_policy = None
         self.round_history: List[Dict[str, Any]] = []
         self.latest_aggregated_delta: Optional[List[np.ndarray]] = None
 
@@ -68,6 +88,24 @@ class FedAvgLoRADelta(FedAvg):
         Returns the initial global LoRA parameters to the server orchestrator.
         """
         return ndarrays_to_flower_parameters(self.current_global_ndarrays)
+
+    def configure_fit(
+        self, server_round: int, parameters: flwr_common.Parameters, client_manager: Any
+    ) -> List[Tuple[ClientProxy, flwr_common.FitIns]]:
+        """
+        Configures the next round of training, injecting server round and compression
+        settings into each client's FitIns configuration.
+        """
+        client_instructions = super().configure_fit(server_round, parameters, client_manager)
+        configured_instructions: List[Tuple[ClientProxy, flwr_common.FitIns]] = []
+        for client_proxy, fit_ins in client_instructions:
+            config = dict(fit_ins.config)
+            config["server_round"] = server_round
+            config["use_adaptive_compression"] = self.use_adaptive_compression
+            configured_instructions.append(
+                (client_proxy, flwr_common.FitIns(fit_ins.parameters, config))
+            )
+        return configured_instructions
 
     def aggregate_fit(
         self,
@@ -89,13 +127,62 @@ class FedAvgLoRADelta(FedAvg):
         for client_proxy, fit_res in results:
             if fit_res.status.code != flwr_common.Code.OK:
                 continue
-            delta_ndarrays = flower_parameters_to_ndarrays(fit_res.parameters)
+
+            if self.use_adaptive_compression:
+                if self.adaptive_policy is None:
+                    self.adaptive_policy = AdaptiveCompressionPolicy(
+                        pruning_sparsity=self.adaptive_pruning_sparsity
+                    )
+                # 1. Unpack & validate compressed Flower parameter representation
+                compressed_bytes = flower_parameters_to_adaptive_bundle(fit_res.parameters)
+
+                # 2. Deserialize adaptive bundle
+                try:
+                    compressed_bundle = deserialize_adaptive_bundle(compressed_bytes)
+                except Exception as e:
+                    raise ValueError(
+                        f"Malformed adaptive bundle deserialization from {client_proxy.cid}: {e}"
+                    )
+
+                # 3. Reconstruct full floating-point tensor dictionary via policy
+                reconstructed_dict = self.adaptive_policy.decompress(compressed_bundle)
+
+                # 4. Restore original tensor ordering and verify expected shapes
+                if not self.parameter_keys:
+                    raise ValueError(
+                        "Server strategy requires parameter_keys to restore tensor ordering and shapes."
+                    )
+
+                delta_ndarrays: List[np.ndarray] = []
+                for idx, k in enumerate(self.parameter_keys):
+                    if k not in reconstructed_dict:
+                        raise ValueError(
+                            f"Decompressed bundle from {client_proxy.cid} missing tensor key '{k}'."
+                        )
+                    arr = reconstructed_dict[k].detach().cpu().to(torch.float32).numpy()
+                    expected_shape = self.current_global_ndarrays[idx].shape
+                    if arr.shape != expected_shape:
+                        raise ValueError(
+                            f"Shape mismatch for tensor '{k}' from {client_proxy.cid}: "
+                            f"expected {expected_shape}, got {arr.shape}."
+                        )
+                    delta_ndarrays.append(arr)
+            else:
+                # Compression disabled by configuration: verify client did not send compressed bundle
+                if fit_res.parameters.tensor_type == ADAPTIVE_BUNDLE_TENSOR_TYPE:
+                    raise ValueError(
+                        f"Received '{ADAPTIVE_BUNDLE_TENSOR_TYPE}' from {client_proxy.cid}, "
+                        f"but strategy use_adaptive_compression is False. "
+                        f"Compression must be explicitly enabled by configuration."
+                    )
+                delta_ndarrays = flower_parameters_to_ndarrays(fit_res.parameters)
+
             num_examples = fit_res.num_examples
             client_deltas.append((delta_ndarrays, num_examples))
             client_info.append({
                 "cid": client_proxy.cid,
                 "num_examples": num_examples,
-                "metrics": fit_res.metrics,
+                "metrics": dict(fit_res.metrics),
             })
 
         if not client_deltas:
@@ -115,12 +202,33 @@ class FedAvgLoRADelta(FedAvg):
         total_examples = sum(info["num_examples"] for info in client_info)
         delta_norm = float(np.sqrt(sum(np.sum(d ** 2) for d in aggregated_delta)))
 
-        round_metric = {
+        round_metric: Dict[str, Any] = {
             "round": server_round,
             "num_clients": len(client_deltas),
             "total_examples": total_examples,
             "delta_l2_norm": delta_norm,
+            "use_adaptive_compression": self.use_adaptive_compression,
+            "client_metrics": {info["cid"]: info["metrics"] for info in client_info},
         }
+
+        if self.use_adaptive_compression:
+            orig_bytes_list = [
+                info["metrics"]["original_payload_bytes"]
+                for info in client_info
+                if "original_payload_bytes" in info["metrics"]
+            ]
+            comp_bytes_list = [
+                info["metrics"]["compressed_payload_bytes"]
+                for info in client_info
+                if "compressed_payload_bytes" in info["metrics"]
+            ]
+            if orig_bytes_list and comp_bytes_list:
+                tot_orig = sum(orig_bytes_list)
+                tot_comp = sum(comp_bytes_list)
+                round_metric["total_original_bytes"] = tot_orig
+                round_metric["total_compressed_bytes"] = tot_comp
+                round_metric["compression_ratio"] = tot_orig / tot_comp if tot_comp > 0 else 1.0
+
         self.round_history.append(round_metric)
 
         # 4. Return new global parameters

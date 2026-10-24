@@ -27,6 +27,9 @@ def run_federated_simulation(
     local_datasets: Optional[List[List[str]]] = None,
     peft_model: Optional[Any] = None,
     tokenizer: Optional[Any] = None,
+    use_adaptive_compression: bool = False,
+    enable_adaptive_compression: Optional[bool] = None,
+    adaptive_pruning_sparsity: float = 0.50,
 ) -> Dict[str, Any]:
     """
     Executes a Flower simulation demonstrating federated LoRA delta aggregation with weighted FedAvg.
@@ -34,11 +37,12 @@ def run_federated_simulation(
     Supports both:
     - Real local SFT step on TinyLlama + LoRA on CPU (use_real_sft=True)
     - Fast deterministic synthetic simulation for protocol verification (use_real_sft=False)
+    - Optional, disabled-by-default adaptive compression (use_adaptive_compression=True)
 
     Architecture:
-      Client 0: local delta Δ_0 (weight n_0) ──┐
-                                                ├──► Flower Server ──► weighted FedAvg ──► Updated global LoRA
-      Client 1: local delta Δ_1 (weight n_1) ──┘
+      Client 0: local delta Δ_0 (weight n_0) [optional compression] ──┐
+                                                                       ├──► Flower Server ──► weighted FedAvg ──► Updated global LoRA
+      Client 1: local delta Δ_1 (weight n_1) [optional compression] ──┘
 
     Args:
         adapter_path: Path to the verified M2-C adapter to load baseline weights and shapes.
@@ -51,10 +55,15 @@ def run_federated_simulation(
         local_datasets: Optional pre-loaded text datasets per client.
         peft_model: Optional pre-loaded PEFT TinyLlama model.
         tokenizer: Optional pre-loaded tokenizer.
+        use_adaptive_compression: Optional flag enabling adaptive compression in Flower pipeline.
+        enable_adaptive_compression: Alias for use_adaptive_compression.
+        adaptive_pruning_sparsity: Sparsity target for low-impact tier in adaptive policy (default 0.50).
 
     Returns:
         Dict[str, Any]: Execution metrics, parameter shapes, round details, and validation data.
     """
+    if enable_adaptive_compression is not None:
+        use_adaptive_compression = enable_adaptive_compression
     start_time = time.time()
 
     # 1. Model and Dataset Setup for Real SFT mode
@@ -127,6 +136,8 @@ def run_federated_simulation(
         min_fit_clients=num_clients,
         min_available_clients=num_clients,
         min_evaluate_clients=0,
+        use_adaptive_compression=use_adaptive_compression,
+        adaptive_pruning_sparsity=adaptive_pruning_sparsity,
     )
 
     client_manager = SimpleClientManager()
@@ -147,6 +158,8 @@ def run_federated_simulation(
             local_dataset=c_dataset,
             peft_model=peft_model,
             tokenizer=tokenizer,
+            use_adaptive_compression=use_adaptive_compression,
+            adaptive_pruning_sparsity=adaptive_pruning_sparsity,
         )
         clients.append(client)
         proxy = LocalClientProxy(cid=cid, client=client)
@@ -173,7 +186,7 @@ def run_federated_simulation(
     client_losses = {c.cid: c.last_loss for c in clients if c.last_loss is not None}
     client_delta_norms = {c.cid: c.last_delta_norm for c in clients if c.last_delta_norm is not None}
 
-    return {
+    results: Dict[str, Any] = {
         "status": "PASS",
         "num_clients": num_clients,
         "num_rounds": num_rounds,
@@ -191,7 +204,26 @@ def run_federated_simulation(
         "client_losses": client_losses,
         "client_delta_norms": client_delta_norms,
         "use_real_sft": use_real_sft,
+        "use_adaptive_compression": use_adaptive_compression,
     }
+
+    if use_adaptive_compression:
+        client_compression = {
+            c.cid: c.last_compression_metrics
+            for c in clients
+            if c.last_compression_metrics is not None
+        }
+        results["client_compression_metrics"] = client_compression
+        total_orig = sum(m.get("original_payload_bytes", 0) for m in client_compression.values())
+        total_comp = sum(m.get("compressed_payload_bytes", 0) for m in client_compression.values())
+        results["compression_summary"] = {
+            "total_original_bytes": total_orig,
+            "total_compressed_bytes": total_comp,
+            "overall_compression_ratio": float(total_orig / total_comp) if total_comp > 0 else 1.0,
+            "per_client": client_compression,
+        }
+
+    return results
 
 
 if __name__ == "__main__":

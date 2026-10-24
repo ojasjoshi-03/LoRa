@@ -182,3 +182,75 @@ def test_two_client_one_round_real_federated_simulation(shared_model_and_data):
     # Verify global parameters actually changed
     assert results["diff_norm"] > 0.0
     assert results["diff_norm"] == pytest.approx(round_1["delta_l2_norm"], rel=1e-5)
+
+
+def test_two_client_one_round_real_federated_simulation_with_adaptive_compression(shared_model_and_data):
+    """
+    Requirement 5, 6 & 7 (M5-A Real SFT Integration):
+    Executes real TinyLlama local SFT with adaptive compression enabled in Flower:
+    - 2 clients
+    - 1 round
+    - Real SFT local training step on CPU
+    - Local ΔLoRA update compressed with AdaptiveCompressionPolicy (INT8 + 50% pruning)
+    - Serialized into Flower Parameters (tensor_type='adaptive_bundle')
+    - Transmitted to server, deserialized, decompressed, shapes restored
+    - Weighted FedAvg aggregation updates global parameters
+    - Validates measured transport byte lengths and >4.0x compression ratio
+    """
+    results = run_federated_simulation(
+        adapter_path=ADAPTER_PATH,
+        num_clients=2,
+        num_rounds=1,
+        client_sample_counts=[5, 5],
+        use_real_sft=True,
+        use_adaptive_compression=True,
+        local_datasets=shared_model_and_data["local_datasets"],
+        peft_model=shared_model_and_data["peft_model"],
+        tokenizer=shared_model_and_data["tokenizer"],
+    )
+
+    assert results["status"] == "PASS"
+    assert results["use_real_sft"] is True
+    assert results["use_adaptive_compression"] is True
+    assert results["num_clients"] == 2
+    assert results["num_rounds"] == 1
+    assert results["num_tensors"] == 88
+    assert results["total_parameters"] == 1126400
+
+    # Verify per-client losses and non-zero deltas
+    client_losses = results["client_losses"]
+    client_delta_norms = results["client_delta_norms"]
+    assert len(client_losses) == 2
+    assert client_losses["client_0"] > 0.0
+    assert client_losses["client_1"] > 0.0
+    assert client_delta_norms["client_0"] > 0.0
+    assert client_delta_norms["client_1"] > 0.0
+
+    # Verify server aggregation
+    assert len(results["round_history"]) == 1
+    round_1 = results["round_history"][0]
+    assert round_1["round"] == 1
+    assert round_1["use_adaptive_compression"] is True
+    assert round_1["delta_l2_norm"] > 0.0
+    assert results["diff_norm"] > 0.0
+
+    # Verify compression summary and payload metrics
+    assert "compression_summary" in results
+    summary = results["compression_summary"]
+    total_orig = summary["total_original_bytes"]
+    total_comp = summary["total_compressed_bytes"]
+    ratio = summary["overall_compression_ratio"]
+
+    assert total_orig > 0
+    assert total_comp > 0
+    assert ratio > 4.0, f"Expected compression ratio > 4.0x, got {ratio:.2f}x"
+
+    client_compression = results["client_compression_metrics"]
+    for cid in ["client_0", "client_1"]:
+        cm = client_compression[cid]
+        assert cm["original_payload_bytes"] == 4517120
+        assert cm["compressed_payload_bytes"] < 1100000
+        assert cm["compression_ratio"] > 4.0
+        assert cm["high_tier_count"] == 44
+        assert cm["low_tier_count"] == 44
+        assert pytest.approx(cm["overall_sparsity"], rel=1e-3) == 0.18

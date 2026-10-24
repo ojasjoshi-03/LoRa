@@ -1,7 +1,7 @@
 # Build Status
 
-**Current Milestone:** M4-B — REAL LOCAL SFT FEDERATED INTEGRATION — PASS  
-**Overall Status:** PASS (Real TinyLlama LoRA Local SFT Verified Inside Flower)  
+**Current Milestone:** M5-A — ADAPTIVE COMPRESSION IN FLOWER FEDERATED PIPELINE — PASS
+**Overall Status:** PASS (Adaptive Compression Verified in Synthetic & Real SFT Federated Pipelines)
 
 ## Completed Tasks
 - Environment setup and pinning of exact versions.
@@ -30,41 +30,52 @@
 - M4-B.3 Client lifecycle execution: receives global LoRA, applies to PEFT model, runs 1 AdamW SFT step on private Alpaca slice, extracts exactly 88 LoRA delta tensors, computes non-zero $\Delta\text{LoRA}$.
 - M4-B.4 Server-side weighted FedAvg accumulates real client deltas into global parameters with net shift norm `0.168512`.
 - M4-B.5 3 new tests in `tests/test_real_local_sft.py` passing; all 13 tests across M3, M4, and M4-B pass cleanly (100%).
+- M5-A.1 Optional, disabled-by-default adaptive-compression mode implemented across client, proxy, strategy, and simulation (`use_adaptive_compression=False` by default).
+- M5-A.2 Client-side ΔLoRA conversion to named PyTorch dict, compression via `AdaptiveCompressionPolicy.compress()`, and serialization via `serialize_adaptive_bundle()`.
+- M5-A.3 Explicit, unambiguous Flower transport representation via `flwr.common.Parameters(tensors=[bundle_bytes], tensor_type="adaptive_bundle")`.
+- M5-A.4 Server-side deserialization via `deserialize_adaptive_bundle()`, reconstruction via `AdaptiveCompressionPolicy.decompress()`, parameter key/ordering and shape restoration, and validation before sample-weighted FedAvg aggregation.
+- M5-A.5 Verified on both synthetic simulation (4.5314x ratio) and real TinyLlama local SFT (4.5305x ratio, 9,034,240 -> 1,994,075 bytes).
+- M5-A.6 Complete error handling for malformed payloads, mismatched tensor types, missing keys, and shape discrepancies.
+- M5-A.7 7 new tests passing (6 in `tests/test_adaptive_federated.py` + 1 in `tests/test_real_local_sft.py`); full 20-test suite passes cleanly (100%).
 
 ## Scope & Milestone Boundaries (What is and is NOT finished)
-- **VERIFIED**: Real local TinyLlama + LoRA forward/backward/optimizer execution inside Flower client.
-- **VERIFIED**: Flower transmits only LoRA deltas (88 tensors, 1,126,400 parameters), not the base model.
-- **VERIFIED**: Server aggregates real client deltas using sample-weighted accumulation: $\text{global}[p] = \text{global}[p] + \sum \frac{n_i}{N_{\text{total}}} \Delta_i[p]$.
-- **VERIFIED**: Bit-for-bit lossless parameter conversion round-trip.
-- **VERIFIED**: Fast synthetic simulation mode preserved for zero-overhead CI/protocol testing.
-- **NOT YET CONNECTED**: M3 adaptive compression inside real SFT federated simulation (upcoming milestone).
+- **VERIFIED**: Adaptive compression integrated end-to-end within Flower client/server lifecycle.
+- **VERIFIED**: Explicit `adaptive_bundle` parameter format respected over Flower client-proxy transport.
+- **VERIFIED**: Server deserializes, decompresses, restores exact 88-tensor order and shapes, and updates global LoRA via weighted FedAvg.
+- **VERIFIED**: Both synthetic and real TinyLlama local SFT pipelines verified with adaptive compression.
+- **VERIFIED**: 4.53x actual payload compression achieved on 88 LoRA tensors ($4.52\text{ MB} \to 0.99\text{ MB}$ per client).
+- **VERIFIED**: Backward compatibility when compression is disabled (default).
+- **NOT YET CONNECTED**: Member 3's privacy layer (differential privacy / secure aggregation) excluded by design for Milestone 5-B / Member 3 integration.
 - **OUT OF SCOPE**: DPO, RLHF, privacy noise, Ray, dashboard, and W&B are excluded by design.
 
 ## Last Successful Command
-`.\venv\Scripts\python -m pytest tests/test_compression.py tests/test_federated_integration.py tests/test_real_local_sft.py -v`
+`.\venv\Scripts\python -m pytest tests/test_compression.py tests/test_federated_integration.py tests/test_adaptive_federated.py tests/test_real_local_sft.py -v`
 
 ## Last Successful Test
-`============================= 13 passed in 52.34s =============================`
+`======================= 20 passed in 109.11s (0:01:49) ========================`
 
 ## Important Output
 ```
 tests/test_compression.py: 5 passed
 tests/test_federated_integration.py: 5 passed
-tests/test_real_local_sft.py: 3 passed
-Total: 13 passed in 52.34s
-Model: TinyLlama/TinyLlama-1.1B-Chat-v1.0
-Tensors: 88, Parameters: 1,126,400
-Client 0 Loss: 1.6313, Delta L2 Norm: 0.211369
-Client 1 Loss: 2.8637, Delta L2 Norm: 0.211629
-Server Aggregated Delta L2 Norm: 0.168512
-Global Diff Norm: 0.168512
+tests/test_adaptive_federated.py: 6 passed
+tests/test_real_local_sft.py: 4 passed
+Total: 20 passed in 109.11s
+Model: TinyLlama/TinyLlama-1.1B-Chat-v1.0 (88 LoRA tensors, 1,126,400 parameters)
+Synthetic Compression Ratio: 4.5314x (9,034,240 -> 1,993,686 bytes)
+Real SFT Compression Ratio: 4.5305x (9,034,240 -> 1,994,075 bytes)
+Real SFT Client 0 Loss: 1.6316, Delta L2 Norm: 0.211378
+Real SFT Client 1 Loss: 2.8638, Delta L2 Norm: 0.211636
+Server Aggregated Global Shift: 0.153449
+Retained Parameters: 923,648 / 1,126,400 (18.00% sparsity)
+High-Tier Tensors (INT8): 44, Low-Tier Tensors (Pruned+INT8): 44
 ```
 
 ## Known Problems
-- None. All 13 tests pass cleanly.
+- None. All 20 tests pass cleanly.
 
 ## Next Task
-- Connect M3 adaptive compression policy to the verified real-SFT federated pipeline.
+- Proceed to Member 3 integration (differential privacy / secure aggregation) or milestone sign-off.
 
 
 ## Files Changed/Created
@@ -91,6 +102,12 @@ Global Diff Norm: 0.168512
 - `results/M2C_RESULTS.md`
 - `results/M3_COMPRESSION_RESULTS.md`
 - `results/M4_FEDERATED_INTEGRATION_RESULTS.md`
+- `results/M4B_REAL_LOCAL_SFT_RESULTS.md`
+- `results/M5A_ADAPTIVE_COMPRESSION_RESULTS.md`
+- `tests/test_adaptive_federated.py`
+- `tests/test_real_local_sft.py`
+- `experiments/capture_m5a_metrics.py`
+- `outputs/m5a_metrics.json`
 - `task.md` (Artifact)
 - `setup.py` (Local package installation to fix IDE imports)
 - `.vscode/settings.json` (IDE configuration)
