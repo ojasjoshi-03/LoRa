@@ -1,7 +1,7 @@
 # Build Status
 
-**Current Milestone:** M5-B1 — Shared Adapter Schema and Privacy Pass-Through — PASS
-**Overall Status:** PASS for the Member 2 Flower simulator in FP32 and adaptive-compression modes.
+**Current Milestone:** M6-A — Real Held-Out LLM Evaluation — PASS
+**Overall Status:** Real CPU validation passed in FP32 and adaptive-compression modes.
 
 ## Completed Tasks
 - Environment setup and pinning of exact versions.
@@ -41,6 +41,10 @@
 - M5-B1.2 The Flower client and server share the schema and validate tensor inputs before compression and aggregation.
 - M5-B1.3 Replaceable privacy pass-through verified with the built-in processor and Member 3's engine. Delta values and order are preserved bit for bit before optional compression.
 - M5-B1.4 A 30/70-weight round matches a separate float64 FedAvg calculation in both transport modes.
+- M6-A.1 Deterministic cached Alpaca holdout uses rows outside the local training partitions and the M2 training prefix.
+- M6-A.2 Optional Flower evaluation scores the initial global adapter and each completed aggregate, then restores the shared model's adapter and training modes.
+- M6-A.3 Evaluation records token-weighted causal loss, perplexity, example and token counts, and duration. Greedy before-and-after generations use identical prompts.
+- M6-A.4 Both CPU runs scored four held-out examples and 284 target tokens at rounds 0 and 1. The adaptive run retained 4.5305× serialized uplink compression.
 
 ## Scope & Milestone Boundaries (What is and is NOT finished)
 - **VERIFIED**: Adaptive compression integrated end-to-end within Flower client/server lifecycle.
@@ -54,12 +58,12 @@
 - **OUT OF SCOPE**: DPO, RLHF, privacy noise, Ray, dashboard, and W&B are excluded by design.
 
 ## Last Successful Command
-`.\venv\Scripts\python.exe -B -m pytest -p no:cacheprovider --tb=short -q -rP tests`
+`.\venv\Scripts\python.exe -B -m pytest -p no:cacheprovider --tb=short -q tests`
 
 ## Last Successful Test
-`56 passed, 6 warnings in 79.78s` (29 existing tests and 27 new M5-B1 cases).
+`61 passed, 9 warnings in 248.47s` (56 existing tests and five M6-A cases).
 
-See [M5-B1 results](../results/M5B1_SHARED_ADAPTER_SCHEMA_RESULTS.md) for the numerical checks and processor interface.
+See [M6-A results](../results/M6A_EVALUATION_RESULTS.md) for held-out evaluation and [M5-B1 results](../results/M5B1_SHARED_ADAPTER_SCHEMA_RESULTS.md) for the shared adapter and processor contract.
 
 ## Historical M5-A Output
 ```
@@ -79,7 +83,7 @@ High-Tier Tensors (INT8): 44, Low-Tier Tensors (Pruned+INT8): 44
 ```
 
 ## Remaining Integration
-- M5-B1 has no known blocker. Member 1's orchestration and active privacy mechanisms are separate integration work.
+- M6-A has no known blocker. Multi-process orchestration and active privacy mechanisms are separate integration work.
 
 
 ## Historical Files Changed/Created Through M5-A

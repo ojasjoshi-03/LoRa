@@ -1,6 +1,7 @@
 import os
 import time
 from typing import Any, Callable, Dict, List, Optional, Tuple
+from uuid import uuid4
 import numpy as np
 import torch
 from flwr.server import Server, SimpleClientManager
@@ -33,6 +34,10 @@ def run_federated_simulation(
     enable_adaptive_compression: Optional[bool] = None,
     adaptive_pruning_sparsity: float = 0.50,
     privacy_processor_factory: Optional[Callable[[], PrivacyProcessor]] = None,
+    validation_examples: int = 0,
+    evaluation_batch_size: int = 2,
+    evaluation_prompts: Tuple[str, ...] = (),
+    run_id: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
     Executes a Flower simulation demonstrating federated LoRA delta aggregation with weighted FedAvg.
@@ -62,13 +67,24 @@ def run_federated_simulation(
         enable_adaptive_compression: Alias for use_adaptive_compression.
         adaptive_pruning_sparsity: Sparsity target for low-impact tier in adaptive policy (default 0.50).
         privacy_processor_factory: Optional factory for a per-client pass-through processor.
+        validation_examples: Number of held-out Alpaca rows to score centrally. Zero disables evaluation.
+        evaluation_batch_size: Held-out inference batch size.
+        evaluation_prompts: Optional prompts for greedy generation before and after training.
+        run_id: Identifier attached to each evaluation row. Defaults to a UUID when evaluation is enabled.
 
     Returns:
         Dict[str, Any]: Execution metrics, parameter shapes, round details, and validation data.
     """
     if enable_adaptive_compression is not None:
         use_adaptive_compression = enable_adaptive_compression
+    if validation_examples < 0 or (validation_examples and not use_real_sft):
+        raise ValueError("Held-out evaluation requires real SFT and a positive validation example count.")
+    if evaluation_prompts and not validation_examples:
+        raise ValueError("Evaluation prompts require held-out evaluation.")
     start_time = time.time()
+    evaluation_history = []
+    response_history = []
+    evaluate_global = None
 
     # 1. Model and Dataset Setup for Real SFT mode
     if use_real_sft:
@@ -84,12 +100,14 @@ def run_federated_simulation(
             lora_params = config["lora"]
 
             if tokenizer is None:
-                tokenizer = AutoTokenizer.from_pretrained(model_name)
+                tokenizer = AutoTokenizer.from_pretrained(model_name, local_files_only=bool(validation_examples))
                 if tokenizer.pad_token is None:
                     tokenizer.pad_token = tokenizer.eos_token
 
             if peft_model is None:
-                base_model = AutoModelForCausalLM.from_pretrained(model_name, torch_dtype=torch.float32)
+                base_model = AutoModelForCausalLM.from_pretrained(
+                    model_name, torch_dtype=torch.float32, local_files_only=bool(validation_examples),
+                )
                 l_cfg = create_lora_config(
                     r=lora_params["r"],
                     alpha=lora_params["alpha"],
@@ -98,7 +116,30 @@ def run_federated_simulation(
                 )
                 peft_model = get_peft_model(base_model, l_cfg)
 
-        if local_datasets is None:
+        if validation_examples:
+            from data.dataset_manager import load_alpaca_holdout
+            from evaluation.causal_lm import CausalLMEvaluator
+
+            local_datasets, validation_texts, validation_indices = load_alpaca_holdout(
+                num_clients, validation_examples, local_datasets,
+            )
+            evaluator = CausalLMEvaluator(peft_model, tokenizer, batch_size=evaluation_batch_size)
+            evaluation_run_id = run_id or uuid4().hex
+
+            def evaluate_global(server_round, parameters, _config):
+                # Flower also calls centralized evaluation after rounds without an aggregate.
+                if server_round and (
+                    not strategy.round_history or strategy.round_history[-1]["round"] != server_round
+                ):
+                    return None
+                adapter_schema.validate_arrays(parameters)
+                adapter = ndarrays_to_lora_dict(parameters, adapter_schema.names)
+                metrics = evaluator.evaluate(adapter, validation_texts)
+                evaluation_history.append({"run_id": evaluation_run_id, "round": server_round, **metrics})
+                if server_round == 0 and evaluation_prompts:
+                    response_history.append({"round": 0, "responses": evaluator.generate(adapter, evaluation_prompts)})
+                return metrics["validation_loss"], metrics
+        elif local_datasets is None:
             from data.dataset_manager import DatasetManager
             from data.formatters import alpaca_formatter
             total_examples = num_clients * 5
@@ -143,6 +184,7 @@ def run_federated_simulation(
         min_evaluate_clients=0,
         use_adaptive_compression=use_adaptive_compression,
         adaptive_pruning_sparsity=adaptive_pruning_sparsity,
+        evaluate_fn=evaluate_global,
     )
 
     client_manager = SimpleClientManager()
@@ -180,6 +222,11 @@ def run_federated_simulation(
     # 6. Extract final global LoRA parameters
     final_global_ndarrays = strategy.current_global_ndarrays
     final_lora_dict = ndarrays_to_lora_dict(final_global_ndarrays, sorted_keys)
+    if validation_examples and evaluation_prompts and strategy.round_history:
+        response_history.append({
+            "round": strategy.round_history[-1]["round"],
+            "responses": evaluator.generate(final_lora_dict, evaluation_prompts),
+        })
 
     # Compute global parameter change (L2 norm)
     initial_norm = float(np.sqrt(sum(np.sum(arr ** 2) for arr in initial_ndarrays)))
@@ -229,6 +276,11 @@ def run_federated_simulation(
             "overall_compression_ratio": float(total_orig / total_comp) if total_comp > 0 else 1.0,
             "per_client": client_compression,
         }
+
+    if validation_examples:
+        results["evaluation_history"] = evaluation_history
+        results["validation_alpaca_indices"] = validation_indices
+        results["evaluation_responses"] = response_history
 
     return results
 

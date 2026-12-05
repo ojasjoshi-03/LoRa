@@ -1,0 +1,194 @@
+{
+  "milestone": "M6-A",
+  "model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0",
+  "device": "cpu",
+  "dataset": "tatsu-lab/alpaca",
+  "client_training_alpaca_indices": [
+    [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    [
+      5,
+      6,
+      7,
+      8,
+      9
+    ]
+  ],
+  "validation_batch_size": 2,
+  "validation_max_length": 128,
+  "generation": {
+    "do_sample": false,
+    "num_beams": 1,
+    "max_new_tokens": 12
+  },
+  "torch_seed": 42,
+  "runs": [
+    {
+      "run_id": "c221cbff834c4aa3bea89c08029675fa-fp32",
+      "mode": "fp32",
+      "validation_alpaca_indices": [
+        100,
+        101,
+        102,
+        103
+      ],
+      "evaluation": [
+        {
+          "run_id": "c221cbff834c4aa3bea89c08029675fa-fp32",
+          "round": 0,
+          "validation_loss": 2.091906319201832,
+          "perplexity": 8.100342293172034,
+          "evaluated_examples": 4,
+          "evaluated_tokens": 284,
+          "evaluation_duration_sec": 104.4931449
+        },
+        {
+          "run_id": "c221cbff834c4aa3bea89c08029675fa-fp32",
+          "round": 1,
+          "validation_loss": 2.074469982738226,
+          "perplexity": 7.960326230425084,
+          "evaluated_examples": 4,
+          "evaluated_tokens": 284,
+          "evaluation_duration_sec": 5.753149899999983
+        }
+      ],
+      "responses": [
+        {
+          "round": 0,
+          "responses": [
+            {
+              "prompt": "### Instruction:\nWhat is the largest planet in our solar system?\n\n### Response:\n",
+              "response": "The largest planet in our solar system is Jupiter. It"
+            },
+            {
+              "prompt": "### Instruction:\nName two common sources of renewable energy.\n\n### Response:\n",
+              "response": "1. Wind energy: Wind turbines generate electricity"
+            }
+          ]
+        },
+        {
+          "round": 1,
+          "responses": [
+            {
+              "prompt": "### Instruction:\nWhat is the largest planet in our solar system?\n\n### Response:\n",
+              "response": "The largest planet in our solar system is Jupiter. It"
+            },
+            {
+              "prompt": "### Instruction:\nName two common sources of renewable energy.\n\n### Response:\n",
+              "response": "1. Wind energy: Wind turbines generate electricity"
+            }
+          ]
+        }
+      ],
+      "adapter_shift_l2": 0.16869768500328064,
+      "compression": null
+    },
+    {
+      "run_id": "c221cbff834c4aa3bea89c08029675fa-adaptive",
+      "mode": "adaptive",
+      "validation_alpaca_indices": [
+        100,
+        101,
+        102,
+        103
+      ],
+      "evaluation": [
+        {
+          "run_id": "c221cbff834c4aa3bea89c08029675fa-adaptive",
+          "round": 0,
+          "validation_loss": 2.091906319201832,
+          "perplexity": 8.100342293172034,
+          "evaluated_examples": 4,
+          "evaluated_tokens": 284,
+          "evaluation_duration_sec": 12.049830199999974
+        },
+        {
+          "run_id": "c221cbff834c4aa3bea89c08029675fa-adaptive",
+          "round": 1,
+          "validation_loss": 2.0788393692231515,
+          "perplexity": 7.995184070502099,
+          "evaluated_examples": 4,
+          "evaluated_tokens": 284,
+          "evaluation_duration_sec": 3.5947859000000335
+        }
+      ],
+      "responses": [
+        {
+          "round": 0,
+          "responses": [
+            {
+              "prompt": "### Instruction:\nWhat is the largest planet in our solar system?\n\n### Response:\n",
+              "response": "The largest planet in our solar system is Jupiter. It"
+            },
+            {
+              "prompt": "### Instruction:\nName two common sources of renewable energy.\n\n### Response:\n",
+              "response": "1. Wind energy: Wind turbines generate electricity"
+            }
+          ]
+        },
+        {
+          "round": 1,
+          "responses": [
+            {
+              "prompt": "### Instruction:\nWhat is the largest planet in our solar system?\n\n### Response:\n",
+              "response": "The largest planet in our solar system is Jupiter. It"
+            },
+            {
+              "prompt": "### Instruction:\nName two common sources of renewable energy.\n\n### Response:\n",
+              "response": "1. Wind energy: Wind turbines generate electricity"
+            }
+          ]
+        }
+      ],
+      "adapter_shift_l2": 0.15351690351963043,
+      "compression": {
+        "total_original_bytes": 9034240,
+        "total_compressed_bytes": 1994100,
+        "overall_compression_ratio": 4.530484930545108,
+        "per_client": {
+          "client_0": {
+            "cid": "client_0",
+            "round": 1,
+            "original_payload_bytes": 4517120,
+            "uncompressed_flower_bytes": 4516864,
+            "compressed_payload_bytes": 997045,
+            "compression_ratio": 4.530507650106063,
+            "flower_compression_ratio": 4.53025089138404,
+            "statistic": "Frobenius Norm",
+            "threshold": 0.025517492555081844,
+            "min_norm": 0.009050123393535614,
+            "max_norm": 0.025592774152755737,
+            "high_tier_count": 44,
+            "low_tier_count": 44,
+            "total_elements": 1126400,
+            "retained_params": 923648,
+            "overall_sparsity": 0.18000000000000005
+          },
+          "client_1": {
+            "cid": "client_1",
+            "round": 1,
+            "original_payload_bytes": 4517120,
+            "uncompressed_flower_bytes": 4516864,
+            "compressed_payload_bytes": 997055,
+            "compression_ratio": 4.530462211212019,
+            "flower_compression_ratio": 4.5302054550651665,
+            "statistic": "Frobenius Norm",
+            "threshold": 0.02554201241582632,
+            "min_norm": 0.009049981832504272,
+            "max_norm": 0.025593750178813934,
+            "high_tier_count": 44,
+            "low_tier_count": 44,
+            "total_elements": 1126400,
+            "retained_params": 923648,
+            "overall_sparsity": 0.18000000000000005
+          }
+        }
+      }
+    }
+  ]
+}
