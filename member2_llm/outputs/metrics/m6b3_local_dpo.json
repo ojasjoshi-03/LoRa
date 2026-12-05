@@ -1,0 +1,80 @@
+{
+  "milestone": "M6-B3",
+  "run_id": "dca1682ae6974c6ca8d0aa7ca7b36286",
+  "model": "sshleifer/tiny-gpt2",
+  "device": "cpu",
+  "dataset_revision": "09be8c5bbc57cb3887f3a9732ad6aa7ec602a1fa",
+  "seed": 42,
+  "beta": 0.1,
+  "learning_rate": 0.001,
+  "batch_size_pairs": 1,
+  "max_sequence_length": 128,
+  "optimizer_steps": 1,
+  "train_source_row_index": 58,
+  "held_out_source_row_indices": [
+    41,
+    23,
+    45,
+    14,
+    24
+  ],
+  "train_test_prompts_disjoint": true,
+  "train_test_tokenized_pairs_disjoint": true,
+  "max_observed_sequence_length": 128,
+  "evaluated_pairs": {
+    "train": 1,
+    "held_out": 5
+  },
+  "before": {
+    "train": {
+      "dpo_loss": 0.6931471805599453,
+      "chosen_reward": 0.0,
+      "rejected_reward": 0.0,
+      "reward_margin": 0.0,
+      "preference_accuracy": 0.0
+    },
+    "held_out": {
+      "dpo_loss": 0.6931471805599453,
+      "chosen_reward": 0.0,
+      "rejected_reward": 0.0,
+      "reward_margin": 0.0,
+      "preference_accuracy": 0.0
+    }
+  },
+  "after": {
+    "train": {
+      "dpo_loss": 0.6931014052404957,
+      "chosen_reward": 2.74658203125e-05,
+      "rejected_reward": -6.40869140625e-05,
+      "reward_margin": 9.1552734375e-05,
+      "preference_accuracy": 1.0
+    },
+    "held_out": {
+      "dpo_loss": 0.6931405814323138,
+      "chosen_reward": 2.95257568359375e-05,
+      "rejected_reward": 1.6326904296874998e-05,
+      "reward_margin": 1.3198852539062498e-05,
+      "preference_accuracy": 0.6
+    }
+  },
+  "optimizer_step": {
+    "dpo_loss": 0.6931471805599453,
+    "chosen_reward": 0.0,
+    "rejected_reward": 0.0,
+    "reward_margin": 0.0,
+    "preference_accuracy": 0.0,
+    "lora_gradient_norm": 0.012741453865613594,
+    "lora_tensors_with_nonzero_grad": 2
+  },
+  "trainable_parameters": 128,
+  "trainable_lora_tensors": 4,
+  "changed_lora_tensors": 2,
+  "lora_update_l2_norm": 0.007709866387713818,
+  "frozen_base_sha256_before": "a8fd1ad1abca70904ce33d38934a1f8ea4c6338021c946d7ebf0b1f1eeffb439",
+  "frozen_base_sha256_after": "a8fd1ad1abca70904ce33d38934a1f8ea4c6338021c946d7ebf0b1f1eeffb439",
+  "frozen_reference_scores_unchanged": true,
+  "reference_pairs_audited": 6,
+  "reference_precompute_sec": 1.2190716000000066,
+  "optimizer_step_sec": 0.15121079999971698,
+  "total_runtime_sec": 5.630926900000304
+}
