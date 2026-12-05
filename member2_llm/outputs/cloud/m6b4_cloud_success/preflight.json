@@ -1,0 +1,82 @@
+{
+  "milestone": "M6-B4-CLOUD",
+  "model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0",
+  "model_revision": "fe8a4ea1ffedaf415f4da2f062534de366a451e6",
+  "device": "cuda:0",
+  "dtype": "float32",
+  "batch_size_pairs": 1,
+  "seed": 42,
+  "beta": 0.1,
+  "max_sequence_length": 128,
+  "planned_optimizer_steps": 1,
+  "completed_optimizer_steps": 0,
+  "status": "READY",
+  "resources": {
+    "host": {
+      "total_ram_bytes": 13605810176,
+      "available_ram_bytes": 10960097280,
+      "memory_load_pct": 19,
+      "free_disk_bytes": 118423908352,
+      "logical_cpus": 2
+    },
+    "gpu": {
+      "name": "Tesla T4",
+      "free_vram_bytes": 15420162048,
+      "total_vram_bytes": 15637086208
+    },
+    "memory_budget": {
+      "fp32_weight_bytes": 4400193536,
+      "extra_workspace_bytes": 2147483648,
+      "system_reserve_bytes": 2147483648,
+      "required_available_ram_bytes": 8695160832
+    },
+    "required_free_vram_bytes": 7621419008,
+    "resource_blockers": []
+  },
+  "environment": {
+    "torch": "2.14.1+cu130",
+    "transformers": "5.15.0",
+    "peft": "0.20.0",
+    "accelerate": "1.14.0",
+    "huggingface-hub": "1.27.0",
+    "safetensors": "0.8.0",
+    "python": "3.13.16",
+    "cuda_build": "13.0"
+  },
+  "dataset_revision": "09be8c5bbc57cb3887f3a9732ad6aa7ec602a1fa",
+  "expected_lora_tensors": 88,
+  "expected_trainable_parameters": 1126400,
+  "v_proj_lora_b_shape": [
+    256,
+    8
+  ],
+  "v_proj_lora_b_count": 22,
+  "adapter": "outputs/adapters/m2_sft_adapter",
+  "base_parameters": 1100048384,
+  "examples": {
+    "train": {
+      "source_row_index": 58,
+      "prompt_tokens": 24,
+      "chosen_targets": 29,
+      "rejected_targets": 23,
+      "terminal_eos": [
+        true,
+        true
+      ]
+    },
+    "held_out": {
+      "source_row_index": 41,
+      "prompt_tokens": 22,
+      "chosen_targets": 20,
+      "rejected_targets": 30,
+      "terminal_eos": [
+        true,
+        true
+      ]
+    }
+  },
+  "truncation_probe_max_length": 12,
+  "truncation_probe_passed": true,
+  "runtime_sec": 8.284971093999957,
+  "peak_process_working_set_bytes": 1068208128
+}

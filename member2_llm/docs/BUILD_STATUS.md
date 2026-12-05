@@ -1,7 +1,7 @@
 # Build Status
 
-**Current Milestone:** M6-A — Real Held-Out LLM Evaluation — PASS
-**Overall Status:** Real CPU validation passed in FP32 and adaptive-compression modes.
+**Current Milestone:** M6-B4 — TinyLlama LoRA DPO on Colab — PASS
+**Overall Status:** One FP32 Colab optimizer step verified on a Tesla T4. The Windows training path remains RAM-gated.
 
 ## Completed Tasks
 - Environment setup and pinning of exact versions.
@@ -45,6 +45,9 @@
 - M6-A.2 Optional Flower evaluation scores the initial global adapter and each completed aggregate, then restores the shared model's adapter and training modes.
 - M6-A.3 Evaluation records token-weighted causal loss, perplexity, example and token counts, and duration. Greedy before-and-after generations use identical prompts.
 - M6-A.4 Both CPU runs scored four held-out examples and 284 target tokens at rounds 0 and 1. The adaptive run retained 4.5305× serialized uplink compression.
+- M6-B1–B3 Prepared deterministic preference data, validated the DPO objective, and verified local tiny GPT-2 LoRA DPO.
+- M6-B4 Imported the verified Colab adapter. All 88 LoRA tensors changed, the version 1 schema matched, and the cloud run reported unchanged frozen base and reference scores.
+- M6-B4 Training DPO loss fell from 0.69314718056 to 0.08620872462. Held-out DPO loss increased to 0.73767316226 from 0.69314718056.
 
 ## Scope & Milestone Boundaries (What is and is NOT finished)
 - **VERIFIED**: Adaptive compression integrated end-to-end within Flower client/server lifecycle.
@@ -55,15 +58,17 @@
 - **VERIFIED**: Backward compatibility when compression is disabled (default).
 - **VERIFIED**: Member 3's `PrivacyEngine` can be injected as a pass-through processor in the Member 2 Flower simulator.
 - **PENDING**: Multi-process integration with Member 1's orchestration and any active differential privacy or secure aggregation.
-- **OUT OF SCOPE**: DPO, RLHF, privacy noise, Ray, dashboard, and W&B are excluded by design.
+- **OUT OF SCOPE**: Federated DPO, RLHF loops, privacy noise, Ray, dashboard, and W&B remain separate integration work.
 
-## Last Successful Command
+## Historical M6-A full regression command
 `.\venv\Scripts\python.exe -B -m pytest -p no:cacheprovider --tb=short -q tests`
 
-## Last Successful Test
+## Historical M6-A full regression result
 `61 passed, 9 warnings in 248.47s` (56 existing tests and five M6-A cases).
 
 See [M6-A results](../results/M6A_EVALUATION_RESULTS.md) for held-out evaluation and [M5-B1 results](../results/M5B1_SHARED_ADAPTER_SCHEMA_RESULTS.md) for the shared adapter and processor contract.
+
+See [M6-B4 results](../results/M6B4_TINYLLAMA_DPO_RESULTS.md) for the imported metrics, the Windows resource gate, and the separate failed TorchAO run.
 
 ## Historical M5-A Output
 ```
@@ -83,7 +88,7 @@ High-Tier Tensors (INT8): 44, Low-Tier Tensors (Pruned+INT8): 44
 ```
 
 ## Remaining Integration
-- M6-A has no known blocker. Multi-process orchestration and active privacy mechanisms are separate integration work.
+- The verified Colab adapter is available for downstream integration. Federated DPO, multi-process orchestration, and active privacy mechanisms remain separate work.
 
 
 ## Historical Files Changed/Created Through M5-A

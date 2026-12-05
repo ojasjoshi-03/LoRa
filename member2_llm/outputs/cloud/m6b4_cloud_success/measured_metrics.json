@@ -1,0 +1,135 @@
+{
+  "milestone": "M6-B4-CLOUD",
+  "model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0",
+  "model_revision": "fe8a4ea1ffedaf415f4da2f062534de366a451e6",
+  "device": "cuda:0",
+  "dtype": "float32",
+  "batch_size_pairs": 1,
+  "seed": 42,
+  "beta": 0.1,
+  "max_sequence_length": 128,
+  "planned_optimizer_steps": 1,
+  "completed_optimizer_steps": 1,
+  "status": "PASS",
+  "resources": {
+    "host": {
+      "total_ram_bytes": 13605810176,
+      "available_ram_bytes": 10890014720,
+      "memory_load_pct": 19,
+      "free_disk_bytes": 118423904256,
+      "logical_cpus": 2
+    },
+    "gpu": {
+      "name": "Tesla T4",
+      "free_vram_bytes": 15420162048,
+      "total_vram_bytes": 15637086208
+    },
+    "memory_budget": {
+      "fp32_weight_bytes": 4400193536,
+      "extra_workspace_bytes": 2147483648,
+      "system_reserve_bytes": 2147483648,
+      "required_available_ram_bytes": 8695160832
+    },
+    "required_free_vram_bytes": 7621419008,
+    "resource_blockers": []
+  },
+  "environment": {
+    "torch": "2.14.1+cu130",
+    "transformers": "5.15.0",
+    "peft": "0.20.0",
+    "accelerate": "1.14.0",
+    "huggingface-hub": "1.27.0",
+    "safetensors": "0.8.0",
+    "python": "3.13.16",
+    "cuda_build": "13.0"
+  },
+  "dataset_revision": "09be8c5bbc57cb3887f3a9732ad6aa7ec602a1fa",
+  "expected_lora_tensors": 88,
+  "expected_trainable_parameters": 1126400,
+  "v_proj_lora_b_shape": [
+    256,
+    8
+  ],
+  "v_proj_lora_b_count": 22,
+  "adapter": "outputs/adapters/m2_sft_adapter",
+  "base_parameters": 1100048384,
+  "examples": {
+    "train": {
+      "source_row_index": 58,
+      "prompt_tokens": 24,
+      "chosen_targets": 29,
+      "rejected_targets": 23,
+      "terminal_eos": [
+        true,
+        true
+      ]
+    },
+    "held_out": {
+      "source_row_index": 41,
+      "prompt_tokens": 22,
+      "chosen_targets": 20,
+      "rejected_targets": 30,
+      "terminal_eos": [
+        true,
+        true
+      ]
+    }
+  },
+  "truncation_probe_max_length": 12,
+  "truncation_probe_passed": true,
+  "before": {
+    "train": {
+      "dpo_loss": 0.6931471805599453,
+      "chosen_reward": 0.0,
+      "rejected_reward": 0.0,
+      "reward_margin": 0.0,
+      "preference_accuracy": 0.0
+    },
+    "held_out": {
+      "dpo_loss": 0.6931471805599453,
+      "chosen_reward": 0.0,
+      "rejected_reward": 0.0,
+      "reward_margin": 0.0,
+      "preference_accuracy": 0.0
+    }
+  },
+  "after": {
+    "train": {
+      "dpo_loss": 0.08620872462129636,
+      "chosen_reward": 1.3540771484375,
+      "rejected_reward": -1.0534927368164062,
+      "reward_margin": 2.4075698852539062,
+      "preference_accuracy": 1.0
+    },
+    "held_out": {
+      "dpo_loss": 0.7376731622633139,
+      "chosen_reward": -0.05821304321289063,
+      "rejected_reward": 0.028940582275390626,
+      "reward_margin": -0.08715362548828126,
+      "preference_accuracy": 0.0
+    }
+  },
+  "optimizer_step": {
+    "dpo_loss": 0.6931471805599453,
+    "chosen_reward": 0.0,
+    "rejected_reward": 0.0,
+    "reward_margin": 0.0,
+    "preference_accuracy": 0.0,
+    "lora_gradient_norm": 11.890182387906634,
+    "lora_tensors_with_nonzero_grad": 88
+  },
+  "optimizer_step_sec": 0.3841124850000597,
+  "lora_update_l2_norm": 1.0594077588289383,
+  "changed_lora_tensors": 88,
+  "trainable_parameters": 1126400,
+  "schema_tensors": 88,
+  "frozen_base_sha256_before": "43d0c91cfefff0da0805287e9a89c8bc272f4b64e9180c8e92399b17c9c8e8a9",
+  "frozen_base_sha256_after": "43d0c91cfefff0da0805287e9a89c8bc272f4b64e9180c8e92399b17c9c8e8a9",
+  "frozen_reference_scores_unchanged": true,
+  "reference_pairs_audited": 2,
+  "saved_dpo_adapter": "/content/m6b4_result_retry1/adapter",
+  "peak_cuda_allocated_bytes": 4778498048,
+  "peak_cuda_reserved_bytes": 4857004032,
+  "runtime_sec": 52.351038547999906,
+  "peak_process_working_set_bytes": 3342491648
+}
