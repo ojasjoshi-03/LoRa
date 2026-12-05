@@ -1,0 +1,7 @@
+{"source":"synthetic_fixture","prompt":"What is 2 plus 3?","chosen":"5","rejected":"6"}
+{"source":"synthetic_fixture","prompt":"What color do you get by mixing red and white paint?","chosen":"Pink.","rejected":"Green."}
+{"source":"synthetic_fixture","prompt":"Which month comes after April?","chosen":"May.","rejected":"March."}
+{"source":"synthetic_fixture","prompt":"Write the plural of cat.","chosen":"Cats.","rejected":"Cates."}
+{"source":"synthetic_fixture","prompt":"Which is larger, 10 or 8?","chosen":"10 is larger.","rejected":"8 is larger."}
+{"source":"synthetic_fixture","prompt":"Name the first letter of the English alphabet.","chosen":"A.","rejected":"B."}
+{"source":"synthetic_fixture","prompt":[{"role":"user","content":"My number is 4."},{"role":"assistant","content":"Understood."},{"role":"user","content":"Double it."}],"chosen":[{"role":"assistant","content":"8."}],"rejected":[{"role":"assistant","content":"6."}]}
