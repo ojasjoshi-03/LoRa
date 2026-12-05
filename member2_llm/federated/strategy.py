@@ -5,12 +5,14 @@ import flwr.common as flwr_common
 from flwr.server.client_proxy import ClientProxy
 from flwr.server.strategy import FedAvg
 
+from federated.adapter_schema import AdapterSchema
 from federated.parameter_utils import (
     compute_weighted_delta_average,
     ndarrays_to_flower_parameters,
     flower_parameters_to_ndarrays,
     ADAPTIVE_BUNDLE_TENSOR_TYPE,
     flower_parameters_to_adaptive_bundle,
+    lora_dict_to_ndarrays,
 )
 from compression.adaptive_policy import AdaptiveCompressionPolicy
 from compression.serializer import deserialize_adaptive_bundle
@@ -46,6 +48,7 @@ class FedAvgLoRADelta(FedAvg):
         use_adaptive_compression: bool = False,
         adaptive_pruning_sparsity: float = 0.50,
         adaptive_policy: Optional[AdaptiveCompressionPolicy] = None,
+        adapter_schema: Optional[AdapterSchema] = None,
         **kwargs,
     ):
         if initial_parameters is not None:
@@ -58,6 +61,13 @@ class FedAvgLoRADelta(FedAvg):
             init_params = ndarrays_to_flower_parameters(self.current_global_ndarrays)
         else:
             raise ValueError("Either initial_parameters or initial_ndarrays must be provided.")
+
+        if adapter_schema is not None:
+            if parameter_keys is not None and tuple(parameter_keys) != adapter_schema.names:
+                raise ValueError("Server parameter_keys must match the adapter schema order.")
+            adapter_schema.validate_arrays(self.current_global_ndarrays)
+            parameter_keys = list(adapter_schema.names)
+        self.adapter_schema = adapter_schema
 
         super().__init__(
             fraction_fit=fraction_fit,
@@ -147,26 +157,28 @@ class FedAvgLoRADelta(FedAvg):
                 # 3. Reconstruct full floating-point tensor dictionary via policy
                 reconstructed_dict = self.adaptive_policy.decompress(compressed_bundle)
 
-                # 4. Restore original tensor ordering and verify expected shapes
-                if not self.parameter_keys:
-                    raise ValueError(
-                        "Server strategy requires parameter_keys to restore tensor ordering and shapes."
-                    )
-
-                delta_ndarrays: List[np.ndarray] = []
-                for idx, k in enumerate(self.parameter_keys):
-                    if k not in reconstructed_dict:
+                if self.adapter_schema is not None:
+                    self.adapter_schema.validate_tensors(reconstructed_dict)
+                    delta_ndarrays, _ = lora_dict_to_ndarrays(reconstructed_dict)
+                else:
+                    if not self.parameter_keys:
                         raise ValueError(
-                            f"Decompressed bundle from {client_proxy.cid} missing tensor key '{k}'."
+                            "Server strategy requires parameter_keys to restore tensor ordering and shapes."
                         )
-                    arr = reconstructed_dict[k].detach().cpu().to(torch.float32).numpy()
-                    expected_shape = self.current_global_ndarrays[idx].shape
-                    if arr.shape != expected_shape:
-                        raise ValueError(
-                            f"Shape mismatch for tensor '{k}' from {client_proxy.cid}: "
-                            f"expected {expected_shape}, got {arr.shape}."
-                        )
-                    delta_ndarrays.append(arr)
+                    delta_ndarrays = []
+                    for idx, k in enumerate(self.parameter_keys):
+                        if k not in reconstructed_dict:
+                            raise ValueError(
+                                f"Decompressed bundle from {client_proxy.cid} missing tensor key '{k}'."
+                            )
+                        arr = reconstructed_dict[k].detach().cpu().to(torch.float32).numpy()
+                        expected_shape = self.current_global_ndarrays[idx].shape
+                        if arr.shape != expected_shape:
+                            raise ValueError(
+                                f"Shape mismatch for tensor '{k}' from {client_proxy.cid}: "
+                                f"expected {expected_shape}, got {arr.shape}."
+                            )
+                        delta_ndarrays.append(arr)
             else:
                 # Compression disabled by configuration: verify client did not send compressed bundle
                 if fit_res.parameters.tensor_type == ADAPTIVE_BUNDLE_TENSOR_TYPE:
@@ -176,6 +188,8 @@ class FedAvgLoRADelta(FedAvg):
                         f"Compression must be explicitly enabled by configuration."
                     )
                 delta_ndarrays = flower_parameters_to_ndarrays(fit_res.parameters)
+                if self.adapter_schema is not None:
+                    self.adapter_schema.validate_arrays(delta_ndarrays)
 
             num_examples = fit_res.num_examples
             client_deltas.append((delta_ndarrays, num_examples))

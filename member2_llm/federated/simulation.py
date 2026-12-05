@@ -1,11 +1,12 @@
 import os
 import time
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 import numpy as np
 import torch
 from flwr.server import Server, SimpleClientManager
 
 from compression.extractor import extract_lora_parameters, get_lora_statistics
+from federated.adapter_schema import AdapterSchema
 from federated.parameter_utils import (
     lora_dict_to_ndarrays,
     ndarrays_to_lora_dict,
@@ -14,6 +15,7 @@ from federated.parameter_utils import (
 )
 from federated.strategy import FedAvgLoRADelta
 from federated.client import LoRADeltaClient, LocalClientProxy
+from federated.privacy_processing import PrivacyProcessor
 
 
 def run_federated_simulation(
@@ -30,6 +32,7 @@ def run_federated_simulation(
     use_adaptive_compression: bool = False,
     enable_adaptive_compression: Optional[bool] = None,
     adaptive_pruning_sparsity: float = 0.50,
+    privacy_processor_factory: Optional[Callable[[], PrivacyProcessor]] = None,
 ) -> Dict[str, Any]:
     """
     Executes a Flower simulation demonstrating federated LoRA delta aggregation with weighted FedAvg.
@@ -58,6 +61,7 @@ def run_federated_simulation(
         use_adaptive_compression: Optional flag enabling adaptive compression in Flower pipeline.
         enable_adaptive_compression: Alias for use_adaptive_compression.
         adaptive_pruning_sparsity: Sparsity target for low-impact tier in adaptive policy (default 0.50).
+        privacy_processor_factory: Optional factory for a per-client pass-through processor.
 
     Returns:
         Dict[str, Any]: Execution metrics, parameter shapes, round details, and validation data.
@@ -122,9 +126,10 @@ def run_federated_simulation(
             for ab in ["A", "B"]
         }
 
+    adapter_schema = AdapterSchema.from_state_dict(lora_dict)
     initial_ndarrays, sorted_keys = lora_dict_to_ndarrays(lora_dict)
-    num_tensors = len(initial_ndarrays)
-    total_params = sum(arr.size for arr in initial_ndarrays)
+    num_tensors = len(adapter_schema.tensors)
+    total_params = adapter_schema.parameter_count
 
     if client_sample_counts is None:
         client_sample_counts = [60, 40] if num_clients == 2 else [100 // num_clients] * num_clients
@@ -132,7 +137,7 @@ def run_federated_simulation(
     # 3. Setup Flower Server and Strategy
     strategy = FedAvgLoRADelta(
         initial_ndarrays=initial_ndarrays,
-        parameter_keys=sorted_keys,
+        adapter_schema=adapter_schema,
         min_fit_clients=num_clients,
         min_available_clients=num_clients,
         min_evaluate_clients=0,
@@ -151,7 +156,8 @@ def run_federated_simulation(
         client = LoRADeltaClient(
             cid=cid,
             num_examples=n_examples,
-            parameter_keys=sorted_keys,
+            adapter_schema=adapter_schema,
+            privacy_processor=privacy_processor_factory() if privacy_processor_factory is not None else None,
             synthetic_step_scale=synthetic_step_scale,
             seed=seed,
             use_real_sft=use_real_sft,
@@ -201,6 +207,7 @@ def run_federated_simulation(
         "total_elapsed_sec": total_elapsed,
         "final_lora_dict": final_lora_dict,
         "sorted_keys": sorted_keys,
+        "adapter_schema": adapter_schema.to_manifest(),
         "client_losses": client_losses,
         "client_delta_norms": client_delta_norms,
         "use_real_sft": use_real_sft,

@@ -1,7 +1,7 @@
 # Build Status
 
-**Current Milestone:** M5-A — ADAPTIVE COMPRESSION IN FLOWER FEDERATED PIPELINE — PASS
-**Overall Status:** PASS (Adaptive Compression Verified in Synthetic & Real SFT Federated Pipelines)
+**Current Milestone:** M5-B1 — Shared Adapter Schema and Privacy Pass-Through — PASS
+**Overall Status:** PASS for the Member 2 Flower simulator in FP32 and adaptive-compression modes.
 
 ## Completed Tasks
 - Environment setup and pinning of exact versions.
@@ -36,7 +36,11 @@
 - M5-A.4 Server-side deserialization via `deserialize_adaptive_bundle()`, reconstruction via `AdaptiveCompressionPolicy.decompress()`, parameter key/ordering and shape restoration, and validation before sample-weighted FedAvg aggregation.
 - M5-A.5 Verified on both synthetic simulation (4.5314x ratio) and real TinyLlama local SFT (4.5305x ratio, 9,034,240 -> 1,994,075 bytes).
 - M5-A.6 Complete error handling for malformed payloads, mismatched tensor types, missing keys, and shape discrepancies.
-- M5-A.7 7 new tests passing (6 in `tests/test_adaptive_federated.py` + 1 in `tests/test_real_local_sft.py`); full 20-test suite passes cleanly (100%).
+- M5-A.7 The original report captured 20 passes. The checkpoint includes an additional invalid-key test, bringing the milestone subset to 21.
+- M5-B1.1 Version 1 schema derived from the saved TinyLlama PEFT adapter, with 88 lexically ordered FP32 tensors and 1,126,400 trainable parameters.
+- M5-B1.2 The Flower client and server share the schema and validate tensor inputs before compression and aggregation.
+- M5-B1.3 Replaceable privacy pass-through verified with the built-in processor and Member 3's engine. Delta values and order are preserved bit for bit before optional compression.
+- M5-B1.4 A 30/70-weight round matches a separate float64 FedAvg calculation in both transport modes.
 
 ## Scope & Milestone Boundaries (What is and is NOT finished)
 - **VERIFIED**: Adaptive compression integrated end-to-end within Flower client/server lifecycle.
@@ -45,16 +49,19 @@
 - **VERIFIED**: Both synthetic and real TinyLlama local SFT pipelines verified with adaptive compression.
 - **VERIFIED**: 4.53x actual payload compression achieved on 88 LoRA tensors ($4.52\text{ MB} \to 0.99\text{ MB}$ per client).
 - **VERIFIED**: Backward compatibility when compression is disabled (default).
-- **NOT YET CONNECTED**: Member 3's privacy layer (differential privacy / secure aggregation) excluded by design for Milestone 5-B / Member 3 integration.
+- **VERIFIED**: Member 3's `PrivacyEngine` can be injected as a pass-through processor in the Member 2 Flower simulator.
+- **PENDING**: Multi-process integration with Member 1's orchestration and any active differential privacy or secure aggregation.
 - **OUT OF SCOPE**: DPO, RLHF, privacy noise, Ray, dashboard, and W&B are excluded by design.
 
 ## Last Successful Command
-`.\venv\Scripts\python -m pytest tests/test_compression.py tests/test_federated_integration.py tests/test_adaptive_federated.py tests/test_real_local_sft.py -v`
+`.\venv\Scripts\python.exe -B -m pytest -p no:cacheprovider --tb=short -q -rP tests`
 
 ## Last Successful Test
-`======================= 20 passed in 109.11s (0:01:49) ========================`
+`56 passed, 6 warnings in 79.78s` (29 existing tests and 27 new M5-B1 cases).
 
-## Important Output
+See [M5-B1 results](../results/M5B1_SHARED_ADAPTER_SCHEMA_RESULTS.md) for the numerical checks and processor interface.
+
+## Historical M5-A Output
 ```
 tests/test_compression.py: 5 passed
 tests/test_federated_integration.py: 5 passed
@@ -71,14 +78,11 @@ Retained Parameters: 923,648 / 1,126,400 (18.00% sparsity)
 High-Tier Tensors (INT8): 44, Low-Tier Tensors (Pruned+INT8): 44
 ```
 
-## Known Problems
-- None. All 20 tests pass cleanly.
-
-## Next Task
-- Proceed to Member 3 integration (differential privacy / secure aggregation) or milestone sign-off.
+## Remaining Integration
+- M5-B1 has no known blocker. Member 1's orchestration and active privacy mechanisms are separate integration work.
 
 
-## Files Changed/Created
+## Historical Files Changed/Created Through M5-A
 - `federated/__init__.py`
 - `federated/parameter_utils.py`
 - `federated/client.py`

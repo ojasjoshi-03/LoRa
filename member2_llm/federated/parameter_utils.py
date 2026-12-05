@@ -1,5 +1,5 @@
 import os
-from typing import Dict, List, Tuple, Any, Optional
+from typing import Dict, List, Sequence, Tuple, Any, Optional
 import numpy as np
 import torch
 import flwr.common as flwr_common
@@ -28,7 +28,7 @@ def lora_dict_to_ndarrays(lora_dict: Dict[str, torch.Tensor]) -> Tuple[List[np.n
     return ndarrays, sorted_keys
 
 
-def ndarrays_to_lora_dict(ndarrays: List[np.ndarray], keys: List[str]) -> Dict[str, torch.Tensor]:
+def ndarrays_to_lora_dict(ndarrays: List[np.ndarray], keys: Sequence[str]) -> Dict[str, torch.Tensor]:
     """
     Deterministically converts a list of Flower NumPy arrays back to a PyTorch LoRA
     parameter dictionary using the provided sorted keys.

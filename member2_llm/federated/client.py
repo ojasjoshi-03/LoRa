@@ -6,6 +6,7 @@ from flwr.client import NumPyClient
 from flwr.server.client_proxy import ClientProxy
 from peft import get_peft_model_state_dict, set_peft_model_state_dict
 
+from federated.adapter_schema import AdapterSchema
 from federated.parameter_utils import (
     ndarrays_to_flower_parameters,
     flower_parameters_to_ndarrays,
@@ -14,6 +15,11 @@ from federated.parameter_utils import (
     compute_lora_delta,
     adaptive_bundle_to_flower_parameters,
     flower_parameters_to_adaptive_bundle,
+)
+from federated.privacy_processing import (
+    PassThroughPrivacyProcessor,
+    PrivacyProcessor,
+    process_delta_passthrough,
 )
 from compression.adaptive_policy import AdaptiveCompressionPolicy
 from compression.serializer import serialize_adaptive_bundle, serialize_baseline_fp32
@@ -52,7 +58,19 @@ class LoRADeltaClient(NumPyClient):
         use_adaptive_compression: bool = False,
         adaptive_pruning_sparsity: float = 0.50,
         adaptive_policy: Optional[AdaptiveCompressionPolicy] = None,
+        adapter_schema: Optional[AdapterSchema] = None,
+        privacy_processor: Optional[PrivacyProcessor] = None,
     ):
+        if adapter_schema is not None:
+            if parameter_keys is not None and tuple(parameter_keys) != adapter_schema.names:
+                raise ValueError("Client parameter_keys must match the adapter schema order.")
+            parameter_keys = list(adapter_schema.names)
+            if privacy_processor is None:
+                privacy_processor = PassThroughPrivacyProcessor()
+        elif privacy_processor is not None:
+            raise ValueError("A privacy processor requires an adapter schema.")
+        self.adapter_schema = adapter_schema
+        self.privacy_processor = privacy_processor
         self.cid = cid
         self.num_examples = num_examples
         self.parameter_keys = list(parameter_keys) if parameter_keys is not None else []
@@ -102,10 +120,13 @@ class LoRADeltaClient(NumPyClient):
     ) -> Tuple[List[np.ndarray], int, Dict[str, flwr_common.Scalar]]:
         """
         Executes a local round. Computes ΔLoRA = local_updated - global.
+        With a schema, validates the update and runs the privacy pass-through.
         If adaptive compression is configured, converts deltas to a named tensor dict,
         compresses via AdaptiveCompressionPolicy, serializes the bundle, and records metrics.
         Returns the delta ndarrays, sample count, and training metrics.
         """
+        if self.adapter_schema is not None:
+            self.adapter_schema.validate_arrays(parameters)
         self.set_parameters(parameters)
         self.fit_call_count += 1
         current_round = int(config.get("server_round", self.fit_call_count))
@@ -116,6 +137,11 @@ class LoRADeltaClient(NumPyClient):
             deltas, num_examples, metrics = self._fit_real_sft(parameters, current_round)
         else:
             deltas, num_examples, metrics = self._fit_synthetic(parameters, current_round)
+
+        if self.adapter_schema is not None and self.privacy_processor is not None:
+            deltas = process_delta_passthrough(
+                self.adapter_schema, self.privacy_processor, deltas, num_examples,
+            )
 
         use_adaptive = bool(config.get("use_adaptive_compression", self.use_adaptive_compression))
         if use_adaptive:
@@ -268,6 +294,8 @@ class LoRADeltaClient(NumPyClient):
             # 5. Extract updated local LoRA parameters
             local_lora = get_peft_model_state_dict(self.peft_model)
             local_lora = {k: v.detach().cpu().to(torch.float32) for k, v in local_lora.items()}
+            if self.adapter_schema is not None:
+                self.adapter_schema.validate_tensors(local_lora)
 
             # 6. Compute exact ΔLoRA = local_lora - global_lora
             delta_dict = compute_lora_delta(local_lora, global_lora_dict)
