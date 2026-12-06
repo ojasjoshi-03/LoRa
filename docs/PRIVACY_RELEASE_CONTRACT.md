@@ -2,7 +2,7 @@
 
 ## Scope
 
-M7-4A enables controlled synthetic fixtures through an explicit Python injection into the unified experiment runner. Production SFT and DPO continue to reject active privacy and masking configuration. The fixture uses Member 3's clipping and Gaussian-noise mechanisms, full-roster weighted additive masking, and numeric gzip codec. The runner labels its telemetry `synthetic`. Epsilon and delta are unavailable.
+Controlled synthetic fixtures use Member 3's clipping and Gaussian noise, full-roster weighted additive masking, and numeric gzip codec. The runner labels their telemetry `synthetic`. Standard SFT and DPO profiles reject active privacy and masking flags. A separate trusted SFT FP32 opt-in can exercise clipping and noise without exporting results. The runtime privacy budget is unavailable.
 
 ## Privacy unit and release boundaries
 
@@ -25,6 +25,16 @@ For any future claimed guarantee, derive the appropriate noise calibration and v
 
 Fixture generators derive separate client, round and mechanism streams from one fixture entropy source. A fixed seed is for labeled reproducibility only. Seed material and generator state are never released. The fixture does not validate a production randomness, calibration or accounting scheme.
 
+### Ideal-model accountant
+
+For sensitivity `Δ` and ideal isotropic Gaussian standard deviation `σ`, one release costs `ρ = Δ²/(2σ²)` in zero-concentrated DP. Sum ρ across releases and convert at a caller-selected `δ ∈ (0,1)` with `ε = ρ + 2√(ρ log(1/δ))`. The bound allows adaptive rounds when the bound holds conditional on previous releases. There is no participation amplification. [Bun and Steinke, Concentrated Differential Privacy](https://arxiv.org/abs/1605.02065)
+
+- **Trusted receiver, mean only:** use the fixed weighted-mean sensitivity and the weighted Gaussian standard deviation above.
+- **All individual noisy deltas visible:** use sensitivity `2C` and individual standard deviation `s`. Under replace-one-client adjacency, only one client's block changes at a given transcript, so this bound applies to the joint individual observation per round. Do not substitute the mean sensitivity.
+- **Raw individual deltas, noise seeds, data-dependent diagnostics or additional releases visible:** the accountant supplies no bound for that transcript.
+
+These results are conditional on exact clipping and ideal Gaussian sampling and arithmetic, with only the declared output visible. The implementation uses finite-precision NumPy sampling, FP32 transport, and operational failure checks. Their transcript and randomness have not been validated for formal DP. The accountant is used for offline planning and tests. Runtime metadata never exports ε or δ. The real-model opt-in draws fresh OS-backed entropy for each run and derives separate NumPy streams per client and round. NumPy's generator is not a cryptographic sampler.
+
 ## Masking, operations and trust
 
 The synthetic fixture binds each payload to run ID, round, client identity, schema digest and assigned weight. It uses a full roster and aborts on incomplete or repeated submissions. The client sends `w_i × processed_delta_i + mask_i` using a lossless numeric encoding. The receiver sums the numerators and divides by `W` once. The existing unmasked reducer continues to receive unweighted deltas. Neither INT8 quantization nor pruning may follow mask application.
@@ -34,3 +44,5 @@ Masks are generated centrally. The fixture can inspect every mask and original p
 ## Telemetry
 
 Release synthetic provenance, pipeline flags, public roster and assigned counts, completed step counts, synthetic centralized evaluation, elapsed time and aggregate serialized payload bytes in the controlled fixture. Keep local loss, sparsity, per-client payload details and arithmetic reference diagnostics out of controlled telemetry. Leave the original byte count and compression ratio null for masked traffic unless a separate compatible baseline is explicitly collected. Exclude raw examples, prompts, responses, per-client updates, masked numerators, masks, seed material and internal error details. An actual-model privacy run would need a separate release decision even for currently allowed synthetic fields.
+
+For trusted experimental SFT, persist only static profile and mechanism configuration. The in-memory round ledger still checks baseline evaluation, completed steps and processed client updates. Suppress JSONL events, measured summaries, adapters and Python training diagnostics, including all loss and reward values, norms, clipping statistics, payload lengths, counts of processed samples, and evaluation results. Only a generic completion or failure status returns to the trusted local operator. Timing, process status, operating-system observations and runtime logs outside this boundary must stay within the trusted environment.

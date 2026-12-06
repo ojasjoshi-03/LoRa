@@ -61,6 +61,7 @@ class LoRADeltaClient(NumPyClient):
         adapter_schema: Optional[AdapterSchema] = None,
         privacy_processor: Optional[PrivacyProcessor] = None,
         on_optimizer_step=None,
+        experimental_noise=None,
     ):
         if adapter_schema is not None:
             if parameter_keys is not None and tuple(parameter_keys) != adapter_schema.names:
@@ -73,6 +74,9 @@ class LoRADeltaClient(NumPyClient):
         self.adapter_schema = adapter_schema
         self.privacy_processor = privacy_processor
         self.on_optimizer_step = on_optimizer_step
+        if experimental_noise is not None and (adapter_schema is None or use_adaptive_compression):
+            raise ValueError("Experimental noise requires an adapter schema and FP32 transport.")
+        self.experimental_noise = experimental_noise
         self.cid = cid
         self.num_examples = num_examples
         self.parameter_keys = list(parameter_keys) if parameter_keys is not None else []
@@ -135,14 +139,19 @@ class LoRADeltaClient(NumPyClient):
         self.last_compressed_payload = None
         self.last_compression_metrics = None
 
+        use_adaptive = bool(config.get("use_adaptive_compression", self.use_adaptive_compression))
+        if self.experimental_noise is not None and use_adaptive:
+            raise ValueError("Experimental noise cannot use adaptive transport.")
         deltas, num_examples, metrics = self._fit_local(parameters, current_round)
 
-        if self.adapter_schema is not None and self.privacy_processor is not None:
+        if self.experimental_noise is not None:
+            deltas = self.experimental_noise(self.adapter_schema, deltas, self.cid, current_round)
+            metrics = {}
+        elif self.adapter_schema is not None and self.privacy_processor is not None:
             deltas = process_delta_passthrough(
                 self.adapter_schema, self.privacy_processor, deltas, num_examples,
             )
 
-        use_adaptive = bool(config.get("use_adaptive_compression", self.use_adaptive_compression))
         if use_adaptive:
             if self.adaptive_policy is None:
                 self.adaptive_policy = AdaptiveCompressionPolicy(pruning_sparsity=self.adaptive_pruning_sparsity)

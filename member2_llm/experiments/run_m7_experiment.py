@@ -2,7 +2,9 @@
 
 import argparse
 import json
-from contextlib import contextmanager
+import logging
+import os
+from contextlib import contextmanager, redirect_stderr, redirect_stdout
 from pathlib import Path
 
 from experiments.m7_config import load_member1_management, profile, validate_config
@@ -38,14 +40,29 @@ def write_json(path, value):
         stream.write("\n")
 
 
+@contextmanager
+def suppress_experimental_output():
+    """Keep upstream trainer and Flower diagnostics inside the trusted process."""
+    previous = logging.root.manager.disable
+    with open(os.devnull, "w", encoding="utf-8") as output:
+        try:
+            logging.disable(logging.CRITICAL)
+            with redirect_stdout(output), redirect_stderr(output):
+                yield
+        finally:
+            logging.disable(previous)
+
+
 class ExecutionEvidence:
-    def __init__(self, telemetry, config, directory, *, fixture, schema_loader=None, privacy_session=None):
+    def __init__(self, telemetry, config, directory, *, fixture, schema_loader=None,
+                 privacy_session=None, trusted_no_export=False):
         self.telemetry = telemetry
         self.config = config
         self.directory = directory
         self.fixture = fixture
         self.schema_loader = schema_loader
         self.privacy_session = privacy_session
+        self.trusted_no_export = trusted_no_export
         self.events = []
         self.completed = []
         self.steps = {}
@@ -126,6 +143,11 @@ class ExecutionEvidence:
     def _emit(self, kind, round_num, *, evaluation=None, row=None, reason=None):
         c = self.config
         evaluation = evaluation or {}
+        loss = evaluation.get("validation_loss" if c["training_method"] == "sft" else "dpo_loss")
+        if kind in ("baseline_evaluation", "round_completed") and _number(loss) is None:
+            raise EventRejected("Central evaluation did not report a held-out loss.")
+        if self.trusted_no_export:
+            return
         completed = kind == "round_completed"
         source = "synthetic" if self.fixture else "live"
         weights = c["aggregation_weights"]
@@ -146,9 +168,6 @@ class ExecutionEvidence:
                 sizes = [_optional_count(metrics.get("uncompressed_flower_bytes")) for metrics in client_metrics.values()]
                 original = sum(sizes) if all(size is not None for size in sizes) else None
             elapsed = _number(row.get("runtime_sec"))
-        loss = evaluation.get("validation_loss" if c["training_method"] == "sft" else "dpo_loss")
-        if kind in ("baseline_evaluation", "round_completed") and _number(loss) is None:
-            raise EventRejected("Central evaluation did not report a held-out loss.")
         processed = {cid: self.steps.get((round_num, cid)) for cid in c["expected_roster"]}
         event = self.telemetry.build_round_event(
             run_id=c["run_id"], round_num=round_num, total_rounds=c["rounds"], clients_expected=c["num_clients"],
@@ -204,6 +223,10 @@ class ExecutionEvidence:
             and len(self.steps) == expected_steps
         )
         status = "completed" if complete else "failed"
+        if self.trusted_no_export:
+            # Local operator return only. No data-dependent summary, events,
+            # adapter, accounting numbers or failure detail is exported.
+            return {"status": status, "mode": "trusted_sft_experimental_noise", "privacy_budget": None}
         if not complete and failure is None:
             failure = {
                 "code": "round_failed" if self.failed else "incomplete_execution",
@@ -228,11 +251,18 @@ class ExecutionEvidence:
 
 
 def run_experiment(config, *, member1_repo=ROOT.parent / "federated-learning-engine",
-                   backends=None, schema_loader=None, lock_path=LOCK, fixture_privacy=None, member3_repo=None):
+                   backends=None, schema_loader=None, lock_path=LOCK, fixture_privacy=None, member3_repo=None,
+                   experimental_noise=None):
     member1_config, prepare = load_member1_management(member1_repo)
     config = validate_config(config, member1_config)
     telemetry = load_member1_telemetry(member1_repo)
     fixture = backends is not None
+    if experimental_noise is not None:
+        if fixture or fixture_privacy is not None:
+            raise ValueError("The experimental SFT option cannot be combined with an injected fixture.")
+        from federated.experimental_noise import validate_opt_in
+
+        validate_opt_in(config, experimental_noise)
     if fixture_privacy is not None and not fixture:
         raise ValueError("Controlled privacy requires an injected fixture backend.")
     privacy_session = None
@@ -257,19 +287,37 @@ def run_experiment(config, *, member1_repo=ROOT.parent / "federated-learning-eng
         write_json(directory / "resolved_config.json", config)
         evidence = ExecutionEvidence(
             telemetry, config, directory, fixture=fixture, schema_loader=schema_loader, privacy_session=privacy_session,
+            trusted_no_export=experimental_noise is not None,
         )
         result = failure = None
         try:
             if not fixture:
                 from experiments.m7_backends import preflight_runtime
 
-                observed = preflight_runtime(config, directory)
-                write_json(directory / "resources.json", observed)
-            write_json(directory / "started.json", {"status": "running", "fixture": fixture})
-            result = (
-                backend(config, evidence.accept) if privacy_session is None
-                else backend(config, evidence.accept, privacy_session)
-            )
+                if experimental_noise is None:
+                    observed = preflight_runtime(config, directory)
+                    write_json(directory / "resources.json", observed)
+            if experimental_noise is not None:
+                from federated.experimental_noise import EXTRA_RAM_BYTES, GaussianPostDelta
+                from federated.member3_source import DEFAULT_REPO, REVISION
+
+                limits = dict(config["resources"])
+                limits["min_free_ram_bytes"] += EXTRA_RAM_BYTES
+                write_json(directory / "experimental_config.json", {
+                    "mechanism": "clipping_and_gaussian_noise", "upstream_revision": REVISION,
+                    "privacy_budget": None, "resource_limits": limits, **experimental_noise,
+                })
+                preflight_runtime({**config, "resources": limits}, directory)
+                processor = GaussianPostDelta(config, experimental_noise, member3_repo or DEFAULT_REPO)
+                with suppress_experimental_output():
+                    result = backend(config, evidence.accept, experimental_noise=processor)
+                processor.verify_completed(evidence.schema)
+            else:
+                write_json(directory / "started.json", {"status": "running", "fixture": fixture})
+                result = (
+                    backend(config, evidence.accept) if privacy_session is None
+                    else backend(config, evidence.accept, privacy_session)
+                )
         except EventRejected:
             failure = {"code": "invalid_evidence", "message": "The backend emitted incompatible execution evidence."}
         except Exception:
@@ -282,13 +330,23 @@ def main():
     parser.add_argument("--member1-repo", type=Path, default=ROOT.parent / "federated-learning-engine")
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--execute-model", action="store_true", help="Opt in to actual execution after preflight.")
+    parser.add_argument("--experimental-noise", type=Path, help="Trusted SFT FP32 mechanism options, with no result export.")
+    parser.add_argument("--member3-repo", type=Path, help="Checkout or Git object store containing the pinned Member 3 revision.")
     args = parser.parse_args()
     config = json.loads(args.config.read_text(encoding="utf-8"))
+    experimental = None
+    if args.experimental_noise:
+        from federated.experimental_noise import validate_opt_in
+
+        experimental = json.loads(args.experimental_noise.read_text(encoding="utf-8"))
+        validate_opt_in(config, experimental)
     if not args.execute_model:
         member1_config, _ = load_member1_management(args.member1_repo)
         print(json.dumps(validate_config(config, member1_config), indent=2))
         return
-    summary = run_experiment(config, member1_repo=args.member1_repo)
+    summary = run_experiment(
+        config, member1_repo=args.member1_repo, member3_repo=args.member3_repo, experimental_noise=experimental,
+    )
     print(json.dumps(summary, indent=2))
     raise SystemExit(0 if summary["status"] == "completed" else 1)
 

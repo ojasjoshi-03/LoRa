@@ -58,7 +58,7 @@ def _require_hash(path, expected):
             raise ValueError("The pinned local artifact failed its identity check.")
 
 
-def execute_sft(config, on_event):
+def execute_sft(config, on_event, *, experimental_noise=None):
     adapter = ROOT / "outputs/adapters/m2_sft_adapter"
     _require_hash(adapter / "adapter_model.safetensors", config["initial_adapter"]["sha256"])
     configure_offline_runtime(config)
@@ -71,6 +71,7 @@ def execute_sft(config, on_event):
         dataset_revision=config["dataset_revision"], validation_examples=4, evaluation_batch_size=1,
         use_adaptive_compression=config["transport"] == "adaptive_bundle",
         run_id=config["run_id"], on_event=on_event, require_full_participation=True,
+        experimental_noise=experimental_noise,
     )
 
 

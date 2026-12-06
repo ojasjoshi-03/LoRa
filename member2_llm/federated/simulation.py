@@ -43,6 +43,7 @@ def run_federated_simulation(
     learning_rate: float = 2e-4,
     on_event: Optional[Callable] = None,
     require_full_participation: bool = False,
+    experimental_noise=None,
 ) -> Dict[str, Any]:
     """
     Executes a Flower simulation demonstrating federated LoRA delta aggregation with weighted FedAvg.
@@ -236,6 +237,7 @@ def run_federated_simulation(
             tokenizer=tokenizer,
             learning_rate=learning_rate,
             on_optimizer_step=on_event,
+            experimental_noise=experimental_noise,
             use_adaptive_compression=use_adaptive_compression,
             adaptive_pruning_sparsity=adaptive_pruning_sparsity,
         )

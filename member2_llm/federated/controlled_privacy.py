@@ -242,7 +242,11 @@ class _FixtureRound:
             cast = updated.astype(np.float32)
             if np.any((value != 0) & (cast == current)):
                 raise ValueError("The candidate FP32 cast would erase an update.")
-            _compare(cast.astype(np.float64) - current.astype(np.float64), value)
+            # Publication rounds the new parameter once. Validate against the
+            # new parameter's magnitude, not the much smaller update's ULP.
+            rounding_bound = (np.finfo(np.float32).eps * np.abs(updated) + 2.0**-149) / 2
+            if np.any(np.abs(cast.astype(np.float64) - updated) > rounding_bound):
+                raise ValueError("The candidate exceeded one FP32 rounding.")
             candidate[name] = cast
         _validate_named(self.schema, candidate, np.dtype("float32"))
         return candidate
