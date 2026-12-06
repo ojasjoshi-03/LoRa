@@ -39,12 +39,13 @@ def write_json(path, value):
 
 
 class ExecutionEvidence:
-    def __init__(self, telemetry, config, directory, *, fixture, schema_loader=None):
+    def __init__(self, telemetry, config, directory, *, fixture, schema_loader=None, privacy_session=None):
         self.telemetry = telemetry
         self.config = config
         self.directory = directory
         self.fixture = fixture
         self.schema_loader = schema_loader
+        self.privacy_session = privacy_session
         self.events = []
         self.completed = []
         self.steps = {}
@@ -114,6 +115,11 @@ class ExecutionEvidence:
             or any((next_round, cid) not in self.steps for cid in roster)
         ):
             raise EventRejected("Round is missing expected clients, weights, transport or completed steps.")
+        if self.privacy_session is not None:
+            try:
+                self.privacy_session.check_round(next_round, self.schema, row)
+            except ValueError as error:
+                raise EventRejected("Controlled round verification did not match the evidence.") from error
         self._emit("round_completed", next_round, evaluation=evaluation, row=row)
         self.completed.append(next_round)
 
@@ -123,17 +129,20 @@ class ExecutionEvidence:
         completed = kind == "round_completed"
         source = "synthetic" if self.fixture else "live"
         weights = c["aggregation_weights"]
+        privacy = self.privacy_session
+        masking = privacy is not None and privacy.options.masking
         training_loss = sparsity_pct = original = transmitted = elapsed = None
         if row is not None:
             client_metrics = row["client_metrics"]
-            loss_key = "loss" if c["training_method"] == "sft" else "dpo_loss"
-            training_loss = _weighted_metric(client_metrics, weights, loss_key)
-            sparsity = _weighted_metric(client_metrics, weights, "compression_sparsity")
-            sparsity_pct = 100 * sparsity if sparsity is not None else None
+            if privacy is None:
+                loss_key = "loss" if c["training_method"] == "sft" else "dpo_loss"
+                training_loss = _weighted_metric(client_metrics, weights, loss_key)
+                sparsity = _weighted_metric(client_metrics, weights, "compression_sparsity")
+                sparsity_pct = 100 * sparsity if sparsity is not None else None
             transmitted = row.get("uplink_payload_bytes")
-            if c["transport"] == "fp32":
+            if not masking and c["transport"] == "fp32":
                 original = transmitted
-            else:
+            elif privacy is None:
                 sizes = [_optional_count(metrics.get("uncompressed_flower_bytes")) for metrics in client_metrics.values()]
                 original = sum(sizes) if all(size is not None for size in sizes) else None
             elapsed = _number(row.get("runtime_sec"))
@@ -149,7 +158,8 @@ class ExecutionEvidence:
             training_method=c["training_method"], trainable_parameters=self.schema.parameter_count if self.schema else None,
             training_loss=training_loss, validation_loss=loss, preference_accuracy=evaluation.get("preference_accuracy"),
             original_uplink_bytes=original, transmitted_uplink_bytes=transmitted, overall_sparsity_percent=sparsity_pct,
-            elapsed_seconds=elapsed, aggregate_error=reason, compression=c["transport"], dp_enabled=False, masking_enabled=False,
+            elapsed_seconds=elapsed, aggregate_error=reason, compression="masked_lossless" if masking else c["transport"],
+            dp_enabled=False, masking_enabled=masking,
         )
         event["metrics"].update(_wire_metrics(original, transmitted), elapsed_seconds=elapsed)
         event["extensions"] = {EXTENSION: {
@@ -163,16 +173,26 @@ class ExecutionEvidence:
             "assigned_examples_by_client": c["assigned_examples"], "aggregation_weights": weights,
             "processed_examples_by_client": processed if round_num else None,
             "recorded_optimizer_steps": sum(count is not None for count in processed),
-            "aggregation_max_abs_reference_error": _number(row.get("reference_max_abs_error")) if row else None,
+            "aggregation_max_abs_reference_error": _number(row.get("reference_max_abs_error")) if row and privacy is None else None,
             "provenance": {
                 "member1_revision": MEMBER1_REVISION,
                 "profile_model_revision": c["model_revision"], "dataset_revision": c["dataset_revision"],
                 "partition": c["partition"], "initial_adapter": c["initial_adapter"],
                 "reference_sha256": c["reference_sha256"], "schema_version": c["schema_version"],
-                "seed": c["seed"],
             },
         }}
-        validate_experiment_event(self.telemetry, event, source=source, extension=EXTENSION)
+        extension = event["extensions"][EXTENSION]
+        if privacy is None:
+            extension["provenance"]["seed"] = c["seed"]
+        else:
+            from federated.member3_source import REVISION
+
+            extension["controlled_privacy"] = {
+                "upstream_revision": REVISION,
+                "clipping_noise_exercised": privacy.options.noise_enabled,
+                "weighted_lossless_masking": masking,
+            }
+        validate_experiment_event(self.telemetry, event, source=source, extension=EXTENSION, fixture_masking=masking)
         self.telemetry.write_jsonl_event(self.directory / "events.jsonl", event)
         self.events.append(event)
 
@@ -208,11 +228,19 @@ class ExecutionEvidence:
 
 
 def run_experiment(config, *, member1_repo=ROOT.parent / "federated-learning-engine",
-                   backends=None, schema_loader=None, lock_path=LOCK):
+                   backends=None, schema_loader=None, lock_path=LOCK, fixture_privacy=None, member3_repo=None):
     member1_config, prepare = load_member1_management(member1_repo)
     config = validate_config(config, member1_config)
     telemetry = load_member1_telemetry(member1_repo)
     fixture = backends is not None
+    if fixture_privacy is not None and not fixture:
+        raise ValueError("Controlled privacy requires an injected fixture backend.")
+    privacy_session = None
+    if fixture_privacy is not None:
+        from federated.controlled_privacy import FixturePrivacySession
+        from federated.member3_source import DEFAULT_REPO
+
+        privacy_session = FixturePrivacySession(config, fixture_privacy, member3_repo or DEFAULT_REPO)
     if not fixture:
         if Path.cwd().resolve() != ROOT or schema_loader is not None:
             raise ValueError("Actual execution requires member2_llm and the canonical schema loader.")
@@ -227,7 +255,9 @@ def run_experiment(config, *, member1_repo=ROOT.parent / "federated-learning-eng
     with exclusive_run(lock_path):
         directory = prepare(config["output_dir"], config["run_id"])
         write_json(directory / "resolved_config.json", config)
-        evidence = ExecutionEvidence(telemetry, config, directory, fixture=fixture, schema_loader=schema_loader)
+        evidence = ExecutionEvidence(
+            telemetry, config, directory, fixture=fixture, schema_loader=schema_loader, privacy_session=privacy_session,
+        )
         result = failure = None
         try:
             if not fixture:
@@ -236,7 +266,10 @@ def run_experiment(config, *, member1_repo=ROOT.parent / "federated-learning-eng
                 observed = preflight_runtime(config, directory)
                 write_json(directory / "resources.json", observed)
             write_json(directory / "started.json", {"status": "running", "fixture": fixture})
-            result = backend(config, evidence.accept)
+            result = (
+                backend(config, evidence.accept) if privacy_session is None
+                else backend(config, evidence.accept, privacy_session)
+            )
         except EventRejected:
             failure = {"code": "invalid_evidence", "message": "The backend emitted incompatible execution evidence."}
         except Exception:

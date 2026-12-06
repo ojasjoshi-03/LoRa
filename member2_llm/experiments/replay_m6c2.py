@@ -21,7 +21,8 @@ CLIENTS = {"client_0", "client_1"}
 EVAL_FIELDS = ("dpo_loss", "chosen_reward", "rejected_reward", "reward_margin", "preference_accuracy")
 EXTRA_FORBIDDEN = {
     "prompt", "response", "raw_data", "raw_update", "individual_updates", "parameters",
-    "mask", "noise_seed", "noise_seeds", "privacy_seed", "client_train_source_rows",
+    "mask", "noise_seed", "noise_seeds", "privacy_seed", "fixture_seed", "rng_state",
+    "random_state", "masked_numerator", "client_train_source_rows",
     "used_train_source_rows", "held_out_source_rows",
 }
 
@@ -98,7 +99,7 @@ def validate_replay_event(telemetry, event):
     validate_experiment_event(telemetry, event, source="recorded", extension=EXTENSION)
 
 
-def validate_experiment_event(telemetry, event, *, source, extension):
+def validate_experiment_event(telemetry, event, *, source, extension, fixture_masking=False):
     telemetry.validate_event(event)
     blocked = telemetry.FORBIDDEN_TELEMETRY_KEYS | EXTRA_FORBIDDEN
 
@@ -119,7 +120,11 @@ def validate_experiment_event(telemetry, event, *, source, extension):
         raise ValueError("Unexpected telemetry source label.")
     if set(event.get("extensions", {})) != {extension}:
         raise ValueError("The event requires its versioned extension.")
-    if event["configuration"]["dp_enabled"] or event["configuration"]["masking_enabled"]:
+    masking_allowed = (
+        fixture_masking and source == "synthetic" and event["model"] == "injected_fixture"
+        and event["configuration"]["compression"] == "masked_lossless"
+    )
+    if event["configuration"]["dp_enabled"] or (event["configuration"]["masking_enabled"] and not masking_allowed):
         raise ValueError("Active privacy is outside the bridge contract.")
 
 

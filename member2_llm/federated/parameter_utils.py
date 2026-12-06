@@ -63,6 +63,8 @@ def flower_parameters_to_ndarrays(parameters: flwr_common.Parameters) -> List[np
     """
     Extracts a list of NumPy arrays from Flower's Parameters object.
     """
+    if parameters.tensor_type != "numpy.ndarray":
+        raise ValueError("Expected an ordinary Flower NumPy payload.")
     return flwr_common.parameters_to_ndarrays(parameters)
 
 
