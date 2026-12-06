@@ -1,7 +1,7 @@
 # Build Status
 
-**Current Milestone:** M6-B4 — TinyLlama LoRA DPO on Colab — PASS
-**Overall Status:** One FP32 Colab optimizer step verified on a Tesla T4. The Windows training path remains RAM-gated.
+**Current Milestone:** M6-C1 — Lightweight Federated DPO — PASS
+**Overall Status:** Two-client, two-round tiny GPT-2 DPO verified in FP32 and adaptive Flower modes.
 
 ## Completed Tasks
 - Environment setup and pinning of exact versions.
@@ -48,6 +48,7 @@
 - M6-B1–B3 Prepared deterministic preference data, validated the DPO objective, and verified local tiny GPT-2 LoRA DPO.
 - M6-B4 Imported the verified Colab adapter. All 88 LoRA tensors changed, the version 1 schema matched, and the cloud run reported unchanged frozen base and reference scores.
 - M6-B4 Training DPO loss fell from 0.69314718056 to 0.08620872462. Held-out DPO loss increased to 0.73767316226 from 0.69314718056.
+- M6-C1 Both transports used one frozen reference and passed the independent weighted aggregation check. The tiny adapter used 4,096 FP32 uplink bytes and 5,011 adaptive uplink bytes.
 
 ## Scope & Milestone Boundaries (What is and is NOT finished)
 - **VERIFIED**: Adaptive compression integrated end-to-end within Flower client/server lifecycle.
@@ -58,7 +59,7 @@
 - **VERIFIED**: Backward compatibility when compression is disabled (default).
 - **VERIFIED**: Member 3's `PrivacyEngine` can be injected as a pass-through processor in the Member 2 Flower simulator.
 - **PENDING**: Multi-process integration with Member 1's orchestration and any active differential privacy or secure aggregation.
-- **OUT OF SCOPE**: Federated DPO, RLHF loops, privacy noise, Ray, dashboard, and W&B remain separate integration work.
+- **OUT OF SCOPE**: Multi-process DPO, RLHF loops, privacy noise, Ray, dashboard, and W&B remain separate integration work.
 
 ## Historical M6-A full regression command
 `.\venv\Scripts\python.exe -B -m pytest -p no:cacheprovider --tb=short -q tests`
@@ -69,6 +70,8 @@
 See [M6-A results](../results/M6A_EVALUATION_RESULTS.md) for held-out evaluation and [M5-B1 results](../results/M5B1_SHARED_ADAPTER_SCHEMA_RESULTS.md) for the shared adapter and processor contract.
 
 See [M6-B4 results](../results/M6B4_TINYLLAMA_DPO_RESULTS.md) for the imported metrics, the Windows resource gate, and the separate failed TorchAO run.
+
+See [M6-C1 results](../results/M6C1_FEDERATED_DPO_RESULTS.md) for per-round metrics and the 15-pass focused regression.
 
 ## Historical M5-A Output
 ```
@@ -88,7 +91,7 @@ High-Tier Tensors (INT8): 44, Low-Tier Tensors (Pruned+INT8): 44
 ```
 
 ## Remaining Integration
-- The verified Colab adapter is available for downstream integration. Federated DPO, multi-process orchestration, and active privacy mechanisms remain separate work.
+- Multi-process orchestration, larger-adapter federated DPO, and active privacy mechanisms remain separate work. The Windows TinyLlama training gate remains in place.
 
 
 ## Historical Files Changed/Created Through M5-A

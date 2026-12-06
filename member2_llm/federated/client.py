@@ -133,10 +133,7 @@ class LoRADeltaClient(NumPyClient):
         self.last_compressed_payload = None
         self.last_compression_metrics = None
 
-        if self.use_real_sft:
-            deltas, num_examples, metrics = self._fit_real_sft(parameters, current_round)
-        else:
-            deltas, num_examples, metrics = self._fit_synthetic(parameters, current_round)
+        deltas, num_examples, metrics = self._fit_local(parameters, current_round)
 
         if self.adapter_schema is not None and self.privacy_processor is not None:
             deltas = process_delta_passthrough(
@@ -201,6 +198,11 @@ class LoRADeltaClient(NumPyClient):
             metrics["compression_sparsity"] = float(comp_report["overall_sparsity"])
 
         return deltas, num_examples, metrics
+
+    def _fit_local(self, parameters, current_round):
+        if self.use_real_sft:
+            return self._fit_real_sft(parameters, current_round)
+        return self._fit_synthetic(parameters, current_round)
 
     def _fit_synthetic(
         self,

@@ -1,0 +1,464 @@
+{
+  "milestone": "M6-C1",
+  "status": "PASS",
+  "model": "sshleifer/tiny-gpt2",
+  "model_revision": "5f91d94bd9cd7190a9f3216ff93cd1dd95f2c7be",
+  "dataset_revision": "09be8c5bbc57cb3887f3a9732ad6aa7ec602a1fa",
+  "seed": 42,
+  "beta": 0.1,
+  "learning_rate": 0.001,
+  "num_clients": 2,
+  "rounds_per_mode": 2,
+  "local_steps_per_client_round": 1,
+  "batch_size_pairs": 1,
+  "max_sequence_length": 128,
+  "device": "cpu",
+  "client_train_source_rows": {
+    "client_0": [
+      56,
+      66,
+      59,
+      71,
+      32,
+      19,
+      55,
+      51
+    ],
+    "client_1": [
+      15,
+      67,
+      80,
+      45,
+      10,
+      47,
+      42,
+      62,
+      26,
+      40,
+      58,
+      1
+    ]
+  },
+  "used_train_source_rows": {
+    "client_0": [
+      56,
+      66
+    ],
+    "client_1": [
+      15,
+      67
+    ]
+  },
+  "held_out_source_rows": [
+    41,
+    23,
+    45,
+    14,
+    24
+  ],
+  "tokenization_rejections": [],
+  "frozen_base_sha256_before": "a8fd1ad1abca70904ce33d38934a1f8ea4c6338021c946d7ebf0b1f1eeffb439",
+  "fp32_over_adaptive_payload_ratio": 0.8174017162243066,
+  "runs": [
+    {
+      "mode": "fp32",
+      "rounds": [
+        {
+          "round": 1,
+          "num_clients": 2,
+          "total_examples": 20,
+          "delta_l2_norm": 0.003005246166139841,
+          "use_adaptive_compression": false,
+          "client_metrics": {
+            "client_1": {
+              "dpo_loss": 0.6931471805599453,
+              "chosen_reward": 0.0,
+              "rejected_reward": 0.0,
+              "reward_margin": 0.0,
+              "preference_accuracy": 0.0,
+              "lora_gradient_norm": 0.001122952053066892,
+              "lora_tensors_with_nonzero_grad": 2,
+              "optimizer_steps": 1,
+              "local_pair_index": 0,
+              "delta_norm": 0.008987109965423798,
+              "received_adapter_sha256": "ae4e900ac08c6b04db0b6f6e041432c9ba528a25d1730fff8648201be852521d",
+              "reference_sha256": "4d92db9e7dfee0db1a0fdb1b193294b88fb893558435ffb04102e9d071a2932b"
+            },
+            "client_0": {
+              "dpo_loss": 0.6931471805599453,
+              "chosen_reward": 0.0,
+              "rejected_reward": 0.0,
+              "reward_margin": 0.0,
+              "preference_accuracy": 0.0,
+              "lora_gradient_norm": 0.001254430452013861,
+              "lora_tensors_with_nonzero_grad": 2,
+              "optimizer_steps": 1,
+              "local_pair_index": 0,
+              "delta_norm": 0.007116990483104954,
+              "received_adapter_sha256": "ae4e900ac08c6b04db0b6f6e041432c9ba528a25d1730fff8648201be852521d",
+              "reference_sha256": "4d92db9e7dfee0db1a0fdb1b193294b88fb893558435ffb04102e9d071a2932b"
+            }
+          },
+          "uplink_payload_bytes": 2048,
+          "client_payload_bytes": {
+            "client_1": 1024,
+            "client_0": 1024
+          },
+          "global_before_sha256": "ae4e900ac08c6b04db0b6f6e041432c9ba528a25d1730fff8648201be852521d",
+          "global_after_sha256": "a4a2cd990865964a86046e89386aaaea540bea798a7569fd37139519f9f08a89",
+          "reference_max_abs_error": 5.820766091346741e-11,
+          "delta_reference_max_abs_error": 5.820766091346741e-11
+        },
+        {
+          "round": 2,
+          "num_clients": 2,
+          "total_examples": 20,
+          "delta_l2_norm": 0.007831834256649017,
+          "use_adaptive_compression": false,
+          "client_metrics": {
+            "client_1": {
+              "dpo_loss": 0.6931456546822032,
+              "chosen_reward": 6.103515625e-06,
+              "rejected_reward": 3.0517578125e-06,
+              "reward_margin": 3.0517578125e-06,
+              "preference_accuracy": 1.0,
+              "lora_gradient_norm": 0.0019870449749734786,
+              "lora_tensors_with_nonzero_grad": 4,
+              "optimizer_steps": 1,
+              "local_pair_index": 1,
+              "delta_norm": 0.010205060461997179,
+              "received_adapter_sha256": "a4a2cd990865964a86046e89386aaaea540bea798a7569fd37139519f9f08a89",
+              "reference_sha256": "4d92db9e7dfee0db1a0fdb1b193294b88fb893558435ffb04102e9d071a2932b"
+            },
+            "client_0": {
+              "dpo_loss": 0.6931403141284413,
+              "chosen_reward": 6.103515625e-06,
+              "rejected_reward": -7.62939453125e-06,
+              "reward_margin": 1.373291015625e-05,
+              "preference_accuracy": 1.0,
+              "lora_gradient_norm": 0.008198903659554252,
+              "lora_tensors_with_nonzero_grad": 4,
+              "optimizer_steps": 1,
+              "local_pair_index": 1,
+              "delta_norm": 0.010293049989555715,
+              "received_adapter_sha256": "a4a2cd990865964a86046e89386aaaea540bea798a7569fd37139519f9f08a89",
+              "reference_sha256": "4d92db9e7dfee0db1a0fdb1b193294b88fb893558435ffb04102e9d071a2932b"
+            }
+          },
+          "uplink_payload_bytes": 2048,
+          "client_payload_bytes": {
+            "client_1": 1024,
+            "client_0": 1024
+          },
+          "global_before_sha256": "a4a2cd990865964a86046e89386aaaea540bea798a7569fd37139519f9f08a89",
+          "global_after_sha256": "c3aa2ceb21f51ff36e85bc97ee05d982aa0c3703529f958c8760a317ad80b36f",
+          "reference_max_abs_error": 2.384185793236071e-08,
+          "delta_reference_max_abs_error": 9.313225754828403e-11
+        }
+      ],
+      "evaluation": [
+        {
+          "round": 0,
+          "evaluated_pairs": 5,
+          "dpo_loss": 0.6931471805599453,
+          "chosen_reward": 0.0,
+          "rejected_reward": 0.0,
+          "reward_margin": 0.0,
+          "preference_accuracy": 0.0
+        },
+        {
+          "round": 1,
+          "evaluated_pairs": 5,
+          "dpo_loss": 0.6931443958508521,
+          "chosen_reward": 8.4686279296875e-06,
+          "rejected_reward": 2.899169921875e-06,
+          "reward_margin": 5.5694580078125016e-06,
+          "preference_accuracy": 0.8
+        },
+        {
+          "round": 2,
+          "evaluated_pairs": 5,
+          "dpo_loss": 0.6931376062084368,
+          "chosen_reward": 3.47137451171875e-05,
+          "rejected_reward": 1.556396484375e-05,
+          "reward_margin": 1.9149780273437502e-05,
+          "preference_accuracy": 0.6
+        }
+      ],
+      "client_sample_counts": {
+        "client_0": 8,
+        "client_1": 12
+      },
+      "adapter_schema": {
+        "version": 1,
+        "tensors": [
+          {
+            "name": "base_model.model.transformer.h.0.attn.c_attn.lora_A.weight",
+            "shape": [
+              8,
+              2
+            ],
+            "dtype": "float32"
+          },
+          {
+            "name": "base_model.model.transformer.h.0.attn.c_attn.lora_B.weight",
+            "shape": [
+              6,
+              8
+            ],
+            "dtype": "float32"
+          },
+          {
+            "name": "base_model.model.transformer.h.1.attn.c_attn.lora_A.weight",
+            "shape": [
+              8,
+              2
+            ],
+            "dtype": "float32"
+          },
+          {
+            "name": "base_model.model.transformer.h.1.attn.c_attn.lora_B.weight",
+            "shape": [
+              6,
+              8
+            ],
+            "dtype": "float32"
+          }
+        ]
+      },
+      "reference_sha256": "4d92db9e7dfee0db1a0fdb1b193294b88fb893558435ffb04102e9d071a2932b",
+      "reference_pairs": 9,
+      "reference_scores_unchanged": true,
+      "initial_adapter_sha256": "ae4e900ac08c6b04db0b6f6e041432c9ba528a25d1730fff8648201be852521d",
+      "final_adapter_sha256": "c3aa2ceb21f51ff36e85bc97ee05d982aa0c3703529f958c8760a317ad80b36f",
+      "global_update_l2_norm": 0.009482908952445778,
+      "total_uplink_payload_bytes": 4096,
+      "runtime_sec": 8.380167100000108,
+      "frozen_base_sha256_after": "a8fd1ad1abca70904ce33d38934a1f8ea4c6338021c946d7ebf0b1f1eeffb439",
+      "frozen_base_unchanged": true
+    },
+    {
+      "mode": "adaptive",
+      "rounds": [
+        {
+          "round": 1,
+          "num_clients": 2,
+          "total_examples": 20,
+          "delta_l2_norm": 0.0030072724912315607,
+          "use_adaptive_compression": true,
+          "client_metrics": {
+            "client_1": {
+              "dpo_loss": 0.6931471805599453,
+              "chosen_reward": 0.0,
+              "rejected_reward": 0.0,
+              "reward_margin": 0.0,
+              "preference_accuracy": 0.0,
+              "lora_gradient_norm": 0.001122952053066892,
+              "lora_tensors_with_nonzero_grad": 2,
+              "optimizer_steps": 1,
+              "local_pair_index": 0,
+              "delta_norm": 0.008987109965423798,
+              "received_adapter_sha256": "ae4e900ac08c6b04db0b6f6e041432c9ba528a25d1730fff8648201be852521d",
+              "reference_sha256": "4d92db9e7dfee0db1a0fdb1b193294b88fb893558435ffb04102e9d071a2932b",
+              "use_adaptive_compression": true,
+              "original_payload_bytes": 984,
+              "uncompressed_flower_bytes": 1024,
+              "compressed_payload_bytes": 1219,
+              "compression_ratio": 0.8072190319934373,
+              "flower_compression_ratio": 0.8400328137817884,
+              "compression_threshold": 0.0029639853164553642,
+              "compression_high_tier_count": 2,
+              "compression_low_tier_count": 2,
+              "compression_sparsity": 0.125
+            },
+            "client_0": {
+              "dpo_loss": 0.6931471805599453,
+              "chosen_reward": 0.0,
+              "rejected_reward": 0.0,
+              "reward_margin": 0.0,
+              "preference_accuracy": 0.0,
+              "lora_gradient_norm": 0.001254430452013861,
+              "lora_tensors_with_nonzero_grad": 2,
+              "optimizer_steps": 1,
+              "local_pair_index": 0,
+              "delta_norm": 0.007116990483104954,
+              "received_adapter_sha256": "ae4e900ac08c6b04db0b6f6e041432c9ba528a25d1730fff8648201be852521d",
+              "reference_sha256": "4d92db9e7dfee0db1a0fdb1b193294b88fb893558435ffb04102e9d071a2932b",
+              "use_adaptive_compression": true,
+              "original_payload_bytes": 984,
+              "uncompressed_flower_bytes": 1024,
+              "compressed_payload_bytes": 1219,
+              "compression_ratio": 0.8072190319934373,
+              "flower_compression_ratio": 0.8400328137817884,
+              "compression_threshold": 0.0022912847343832254,
+              "compression_high_tier_count": 2,
+              "compression_low_tier_count": 2,
+              "compression_sparsity": 0.125
+            }
+          },
+          "total_original_bytes": 1968,
+          "total_compressed_bytes": 2438,
+          "compression_ratio": 0.8072190319934373,
+          "uplink_payload_bytes": 2438,
+          "client_payload_bytes": {
+            "client_1": 1219,
+            "client_0": 1219
+          },
+          "global_before_sha256": "ae4e900ac08c6b04db0b6f6e041432c9ba528a25d1730fff8648201be852521d",
+          "global_after_sha256": "cb6153c8087a85fcf06dca1490e6d8e7a0024f69f9956d1369fcc2832cab065f",
+          "reference_max_abs_error": 5.238689484380471e-11,
+          "delta_reference_max_abs_error": 5.238689484380471e-11
+        },
+        {
+          "round": 2,
+          "num_clients": 2,
+          "total_examples": 20,
+          "delta_l2_norm": 0.006591214332729578,
+          "use_adaptive_compression": true,
+          "client_metrics": {
+            "client_0": {
+              "dpo_loss": 0.6931403141284413,
+              "chosen_reward": 6.103515625e-06,
+              "rejected_reward": -7.62939453125e-06,
+              "reward_margin": 1.373291015625e-05,
+              "preference_accuracy": 1.0,
+              "lora_gradient_norm": 0.008198900209577325,
+              "lora_tensors_with_nonzero_grad": 4,
+              "optimizer_steps": 1,
+              "local_pair_index": 1,
+              "delta_norm": 0.010293274786373447,
+              "received_adapter_sha256": "cb6153c8087a85fcf06dca1490e6d8e7a0024f69f9956d1369fcc2832cab065f",
+              "reference_sha256": "4d92db9e7dfee0db1a0fdb1b193294b88fb893558435ffb04102e9d071a2932b",
+              "use_adaptive_compression": true,
+              "original_payload_bytes": 984,
+              "uncompressed_flower_bytes": 1024,
+              "compressed_payload_bytes": 1287,
+              "compression_ratio": 0.7645687645687645,
+              "flower_compression_ratio": 0.7956487956487956,
+              "compression_threshold": 0.004776516696438193,
+              "compression_high_tier_count": 2,
+              "compression_low_tier_count": 2,
+              "compression_sparsity": 0.125
+            },
+            "client_1": {
+              "dpo_loss": 0.6931456546822032,
+              "chosen_reward": 6.103515625e-06,
+              "rejected_reward": 3.0517578125e-06,
+              "reward_margin": 3.0517578125e-06,
+              "preference_accuracy": 1.0,
+              "lora_gradient_norm": 0.001987052055226843,
+              "lora_tensors_with_nonzero_grad": 4,
+              "optimizer_steps": 1,
+              "local_pair_index": 1,
+              "delta_norm": 0.010205571789738136,
+              "received_adapter_sha256": "cb6153c8087a85fcf06dca1490e6d8e7a0024f69f9956d1369fcc2832cab065f",
+              "reference_sha256": "4d92db9e7dfee0db1a0fdb1b193294b88fb893558435ffb04102e9d071a2932b",
+              "use_adaptive_compression": true,
+              "original_payload_bytes": 984,
+              "uncompressed_flower_bytes": 1024,
+              "compressed_payload_bytes": 1286,
+              "compression_ratio": 0.7651632970451011,
+              "flower_compression_ratio": 0.7962674961119751,
+              "compression_threshold": 0.004725688137114048,
+              "compression_high_tier_count": 2,
+              "compression_low_tier_count": 2,
+              "compression_sparsity": 0.125
+            }
+          },
+          "total_original_bytes": 1968,
+          "total_compressed_bytes": 2573,
+          "compression_ratio": 0.7648659152739993,
+          "uplink_payload_bytes": 2573,
+          "client_payload_bytes": {
+            "client_0": 1287,
+            "client_1": 1286
+          },
+          "global_before_sha256": "cb6153c8087a85fcf06dca1490e6d8e7a0024f69f9956d1369fcc2832cab065f",
+          "global_after_sha256": "dcedc3efc209637f80becbb9a1b28133a1f5af14174a3eac7dc8e23d5e36b003",
+          "reference_max_abs_error": 2.9802322387695312e-08,
+          "delta_reference_max_abs_error": 9.313225754828403e-11
+        }
+      ],
+      "evaluation": [
+        {
+          "round": 0,
+          "evaluated_pairs": 5,
+          "dpo_loss": 0.6931471805599453,
+          "chosen_reward": 0.0,
+          "rejected_reward": 0.0,
+          "reward_margin": 0.0,
+          "preference_accuracy": 0.0
+        },
+        {
+          "round": 1,
+          "evaluated_pairs": 5,
+          "dpo_loss": 0.6931443958508521,
+          "chosen_reward": 8.4686279296875e-06,
+          "rejected_reward": 2.899169921875e-06,
+          "reward_margin": 5.5694580078125016e-06,
+          "preference_accuracy": 0.8
+        },
+        {
+          "round": 2,
+          "evaluated_pairs": 5,
+          "dpo_loss": 0.6931382165423041,
+          "chosen_reward": 3.47137451171875e-05,
+          "rejected_reward": 1.678466796875e-05,
+          "reward_margin": 1.79290771484375e-05,
+          "preference_accuracy": 0.6
+        }
+      ],
+      "client_sample_counts": {
+        "client_0": 8,
+        "client_1": 12
+      },
+      "adapter_schema": {
+        "version": 1,
+        "tensors": [
+          {
+            "name": "base_model.model.transformer.h.0.attn.c_attn.lora_A.weight",
+            "shape": [
+              8,
+              2
+            ],
+            "dtype": "float32"
+          },
+          {
+            "name": "base_model.model.transformer.h.0.attn.c_attn.lora_B.weight",
+            "shape": [
+              6,
+              8
+            ],
+            "dtype": "float32"
+          },
+          {
+            "name": "base_model.model.transformer.h.1.attn.c_attn.lora_A.weight",
+            "shape": [
+              8,
+              2
+            ],
+            "dtype": "float32"
+          },
+          {
+            "name": "base_model.model.transformer.h.1.attn.c_attn.lora_B.weight",
+            "shape": [
+              6,
+              8
+            ],
+            "dtype": "float32"
+          }
+        ]
+      },
+      "reference_sha256": "4d92db9e7dfee0db1a0fdb1b193294b88fb893558435ffb04102e9d071a2932b",
+      "reference_pairs": 9,
+      "reference_scores_unchanged": true,
+      "initial_adapter_sha256": "ae4e900ac08c6b04db0b6f6e041432c9ba528a25d1730fff8648201be852521d",
+      "final_adapter_sha256": "dcedc3efc209637f80becbb9a1b28133a1f5af14174a3eac7dc8e23d5e36b003",
+      "global_update_l2_norm": 0.008488882371866643,
+      "total_uplink_payload_bytes": 5011,
+      "runtime_sec": 8.062365699999646,
+      "frozen_base_sha256_after": "a8fd1ad1abca70904ce33d38934a1f8ea4c6338021c946d7ebf0b1f1eeffb439",
+      "frozen_base_unchanged": true
+    }
+  ]
+}
