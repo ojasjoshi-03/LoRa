@@ -1,0 +1,2 @@
+-r requirements-colab.txt
+flwr==1.37.0

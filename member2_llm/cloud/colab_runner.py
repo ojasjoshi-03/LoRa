@@ -60,17 +60,22 @@ def linux_resources(
     }
 
 
-def resource_decision(host: dict, device: str, gpu: dict | None = None) -> dict:
+def resource_decision(
+    host: dict, device: str, gpu: dict | None = None, *, extra_host_bytes: int = 0, extra_vram_bytes: int = 0,
+) -> dict:
     budget = local.memory_budget(BASE_PARAMETERS, host["total_ram_bytes"])
+    budget["required_available_ram_bytes"] += extra_host_bytes
+    if extra_host_bytes:
+        budget["federated_host_workspace_bytes"] = extra_host_bytes
     blockers = local.resource_blockers(host, budget)
     # The public checkpoint is 2.2 GB. Keep room for download staging and outputs.
     if host["free_disk_bytes"] < 5 * GIB:
         blockers.append("The cloud work directory needs at least 5 GiB of free disk.")
     required_vram = None
     if device == "cuda:0":
-        required_vram = budget["fp32_weight_bytes"] + budget["extra_workspace_bytes"] + GIB
+        required_vram = budget["fp32_weight_bytes"] + budget["extra_workspace_bytes"] + GIB + extra_vram_bytes
         if gpu is None or gpu["free_vram_bytes"] < required_vram:
-            blockers.append("CUDA requires a GPU with at least 7.10 GiB free VRAM for this FP32 run.")
+            blockers.append(f"CUDA requires at least {required_vram / GIB:.2f} GiB free VRAM for this FP32 run.")
     return {
         "host": host, "gpu": gpu, "memory_budget": budget, "required_free_vram_bytes": required_vram,
         "resource_blockers": blockers,
@@ -98,7 +103,7 @@ def check_optional_torchao() -> str | None:
     return installed
 
 
-def checked_resources(path: Path, device: str) -> tuple[dict, dict]:
+def checked_resources(path: Path, device: str, **workspace_budget) -> tuple[dict, dict]:
     torchao = check_optional_torchao()
     import torch
     import yaml
@@ -119,7 +124,28 @@ def checked_resources(path: Path, device: str) -> tuple[dict, dict]:
         gpu = {"name": torch.cuda.get_device_name(0), "free_vram_bytes": free, "total_vram_bytes": total}
     stack = {name: version(name) for name in ("torch", "transformers", "peft", "accelerate", "huggingface-hub", "safetensors")}
     stack.update(python=sys.version.split()[0], cuda_build=torch.version.cuda, torchao=torchao)
-    return resource_decision(linux_resources(path), device, gpu), stack
+    return resource_decision(linux_resources(path), device, gpu, **workspace_budget), stack
+
+
+def download_pinned_model(model_dir: Path) -> None:
+    from huggingface_hub import snapshot_download
+
+    snapshot_download(
+        repo_id=local.MODEL, revision=REVISION, local_dir=model_dir,
+        allow_patterns=MODEL_FILES, token=False, max_workers=1,
+    )
+
+
+def configure_torch(device: str) -> None:
+    import torch
+
+    torch.set_num_threads(2)
+    torch.set_num_interop_threads(1)
+    if device == "cuda:0":
+        torch.set_float32_matmul_precision("highest")
+        torch.backends.cuda.matmul.allow_tf32 = False
+        torch.backends.cudnn.allow_tf32 = False
+        torch.use_deterministic_algorithms(True)
 
 
 def claim_attempt(run_dir: Path) -> None:
@@ -181,20 +207,9 @@ def run_worker(args) -> bool:
             return False
         import torch
 
-        torch.set_num_threads(2)
-        torch.set_num_interop_threads(1)
-        if args.device == "cuda:0":
-            torch.set_float32_matmul_precision("highest")
-            torch.backends.cuda.matmul.allow_tf32 = False
-            torch.backends.cudnn.allow_tf32 = False
-            torch.use_deterministic_algorithms(True)
+        configure_torch(args.device)
         if args.phase == "prepare":
-            from huggingface_hub import snapshot_download
-
-            snapshot_download(
-                repo_id=local.MODEL, revision=REVISION, local_dir=args.model_dir,
-                allow_patterns=MODEL_FILES, token=False, max_workers=1,
-            )
+            download_pinned_model(args.model_dir)
         pairs, pad_id, info = local.tokenizer_preflight(args.model_dir, model_revision=REVISION)
         result.update(info)
         if info["base_parameters"] != BASE_PARAMETERS:
@@ -238,13 +253,21 @@ def supervise(args) -> int:
         sys.executable, "-B", "-m", "cloud.colab_runner", "_train", "--device", args.device,
         "--model-dir", str(args.model_dir), "--run-dir", str(args.run_dir),
     ]
+    def report_failure(result):
+        if not (args.run_dir / "measured_metrics.json").exists():
+            export_outcome(args.run_dir, result)
+
+    return monitor_worker(command, args.run_dir, report_failure)
+
+
+def monitor_worker(command, run_dir: Path, report_failure, *, outcome_name="measured_metrics.json") -> int:
     # The monitor imports no ML stack. Only the child creates a CUDA context.
     env = {**os.environ, "CUBLAS_WORKSPACE_CONFIG": ":4096:8", "TOKENIZERS_PARALLELISM": "false",
            "OMP_NUM_THREADS": "2", "MKL_NUM_THREADS": "2"}
     with subprocess.Popen(command, env=env) as child:
         try:
             while child.poll() is None:
-                state = linux_resources(args.run_dir)
+                state = linux_resources(run_dir)
                 if state["memory_load_pct"] >= 90 or state["available_ram_bytes"] < GIB:
                     child.terminate()
                     try:
@@ -252,18 +275,18 @@ def supervise(args) -> int:
                     except subprocess.TimeoutExpired:
                         child.kill()
                         child.wait()
-                    if not (args.run_dir / "measured_metrics.json").exists():
-                        export_outcome(args.run_dir, {
-                            "status": "PARTIAL", "reason": "Worker stopped at the host memory safety threshold.",
-                            "host_at_abort": state, "completed_optimizer_steps": None,
-                        })
+                    report_failure({
+                        "status": "PARTIAL", "reason": "Worker stopped at the host memory safety threshold.",
+                        "host_at_abort": state, "completed_optimizer_steps": None,
+                    })
                     return 1
                 time.sleep(0.5)
-            if not (args.run_dir / "measured_metrics.json").exists():
-                export_outcome(args.run_dir, {
+            if not (run_dir / outcome_name).exists():
+                report_failure({
                     "status": "FAIL", "reason": f"Worker exited without measurements (exit {child.returncode}).",
                     "completed_optimizer_steps": None,
                 })
+                return child.returncode or 1
             return child.returncode or 0
         finally:
             if child.poll() is None:

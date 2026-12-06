@@ -31,9 +31,9 @@ PACKAGE_INITS = {
 }
 
 
-def build(output: Path) -> None:
-    payload = {**PACKAGE_INITS}
-    for name in INPUTS:
+def build(output: Path, *, inputs=INPUTS, package_inits=PACKAGE_INITS) -> None:
+    payload = {**package_inits}
+    for name in inputs:
         path = ROOT / name
         if not path.is_file() or path.is_symlink() or not path.resolve().is_relative_to(ROOT):
             raise ValueError(f"Required package file is missing or resolves elsewhere: {name}")

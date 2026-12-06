@@ -1,7 +1,7 @@
 # Build Status
 
-**Current Milestone:** M6-C1 — Lightweight Federated DPO — PASS
-**Overall Status:** Two-client, two-round tiny GPT-2 DPO verified in FP32 and adaptive Flower modes.
+**Current Milestone:** M6-C2 — TinyLlama Federated DPO on Colab — PASS
+**Overall Status:** Two-client, two-round TinyLlama DPO verified from Colab artifacts in both in-process Flower modes.
 
 ## Completed Tasks
 - Environment setup and pinning of exact versions.
@@ -49,6 +49,7 @@
 - M6-B4 Imported the verified Colab adapter. All 88 LoRA tensors changed, the version 1 schema matched, and the cloud run reported unchanged frozen base and reference scores.
 - M6-B4 Training DPO loss fell from 0.69314718056 to 0.08620872462. Held-out DPO loss increased to 0.73767316226 from 0.69314718056.
 - M6-C1 Both transports used one frozen reference and passed the independent weighted aggregation check. The tiny adapter used 4,096 FP32 uplink bytes and 5,011 adaptive uplink bytes.
+- M6-C2 Imported both TinyLlama global adapters and verified eight recorded local steps, the shared frozen reference, schema v1, and both adapter update norms. Adaptive serialized uplink payload fell from 18,067,456 to 3,987,604 bytes. Held-out DPO loss increased in both modes.
 
 ## Scope & Milestone Boundaries (What is and is NOT finished)
 - **VERIFIED**: Adaptive compression integrated end-to-end within Flower client/server lifecycle.
@@ -73,6 +74,8 @@ See [M6-B4 results](../results/M6B4_TINYLLAMA_DPO_RESULTS.md) for the imported m
 
 See [M6-C1 results](../results/M6C1_FEDERATED_DPO_RESULTS.md) for per-round metrics and the 15-pass focused regression.
 
+See [M6-C2 results](../results/M6C2_TINYLLAMA_FEDERATED_DPO_RESULTS.md) for the imported Colab runs, independent adapter checks, and 18-pass focused validation.
+
 ## Historical M5-A Output
 ```
 tests/test_compression.py: 5 passed
@@ -91,7 +94,7 @@ High-Tier Tensors (INT8): 44, Low-Tier Tensors (Pruned+INT8): 44
 ```
 
 ## Remaining Integration
-- Multi-process orchestration, larger-adapter federated DPO, and active privacy mechanisms remain separate work. The Windows TinyLlama training gate remains in place.
+- Multi-process orchestration, network measurement, and active privacy mechanisms remain separate work. The Windows TinyLlama training gate remains in place.
 
 
 ## Historical Files Changed/Created Through M5-A

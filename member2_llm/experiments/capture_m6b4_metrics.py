@@ -164,27 +164,24 @@ def tokenizer_preflight(model_source: Path | None = None, *, model_revision: str
     }
 
 
-def run_step(
-    pairs, pad_id, info: dict, adapter_output: Path, *,
-    model_source: Path | None = None, device: str = "cpu",
-) -> dict:
+def frozen_base_digest(model):
+    state = hashlib.sha256()
+    for name, parameter in model.named_parameters():
+        if not parameter.requires_grad:
+            state.update(name.encode("utf-8"))
+            flat = parameter.detach().contiguous().view(-1)
+            for chunk in flat.split(8 * 1024 * 1024):
+                state.update(memoryview(chunk.cpu().numpy()).cast("B"))
+    return state.hexdigest()
+
+
+def load_sft_policy(info: dict, *, model_source: Path | None = None, device: str = "cpu"):
     import torch
     from peft import PeftModel, get_peft_model_state_dict
     from safetensors.torch import load_file
     from transformers import AutoModelForCausalLM
 
     from federated.adapter_schema import AdapterSchema
-    from training.local_dpo import LocalDPOTrainer
-
-    def frozen_digest(model):
-        state = hashlib.sha256()
-        for name, parameter in model.named_parameters():
-            if not parameter.requires_grad:
-                state.update(name.encode("utf-8"))
-                flat = parameter.detach().contiguous().view(-1)
-                for chunk in flat.split(8 * 1024 * 1024):
-                    state.update(memoryview(chunk.cpu().numpy()).cast("B"))
-        return state.hexdigest()
 
     torch.manual_seed(SEED)
     target_device = torch.device(device)
@@ -213,13 +210,24 @@ def run_step(
     schema.validate_tensors(actual)
     if any(not torch.equal(saved[key], actual[key].detach().cpu()) for key in schema.names):
         raise ValueError("The trainable initial adapter differs from the saved SFT adapter.")
-    del saved, actual
+    return model, schema, saved
+
+
+def run_step(
+    pairs, pad_id, info: dict, adapter_output: Path, *,
+    model_source: Path | None = None, device: str = "cpu",
+) -> dict:
+    import torch
+    from peft import get_peft_model_state_dict
+    from training.local_dpo import LocalDPOTrainer
+
+    model, schema, _ = load_sft_policy(info, model_source=model_source, device=device)
     trainer = LocalDPOTrainer(model, pairs, pad_token_id=pad_id, beta=BETA)
     initial = {key: param.detach().clone() for key, param in trainer.trainable.items()}
     if len(initial) != len(schema.names) or sum(param.numel() for param in initial.values()) != schema.parameter_count:
         raise ValueError("The trainable LoRA parameter count differs from the verified schema.")
     reference = dict(trainer.reference_scores)
-    base_before = frozen_digest(model)
+    base_before = frozen_base_digest(model)
     before = {"train": trainer.evaluate(pairs[:1]), "held_out": trainer.evaluate(pairs[1:])}
     step_start = time.perf_counter()
     step = trainer.step(pairs[0])
@@ -238,7 +246,7 @@ def run_step(
         finally:
             for key, parameter in trainer.trainable.items():
                 parameter.copy_(trained[key])
-    base_after = frozen_digest(model)
+    base_after = frozen_base_digest(model)
     reference_unchanged = reference == dict(trainer.reference_scores) == rescored
     if not changes or base_before != base_after or not reference_unchanged:
         raise RuntimeError("The LoRA update, frozen base, or frozen reference verification failed.")

@@ -38,13 +38,14 @@ def _reference_digest(cache):
 
 
 class DPOLoRADeltaClient(LoRADeltaClient):
-    def __init__(self, cid, trainer, pairs, *, adapter_schema, use_adaptive_compression):
+    def __init__(self, cid, trainer, pairs, *, adapter_schema, use_adaptive_compression, on_event=None):
         super().__init__(
             cid=cid, num_examples=len(pairs), adapter_schema=adapter_schema,
             use_adaptive_compression=use_adaptive_compression,
         )
         self.trainer = trainer
         self.pairs = tuple(pairs)
+        self.on_event = on_event
 
     def _fit_local(self, parameters, current_round):
         pair_index = (current_round - 1) % len(self.pairs)
@@ -54,6 +55,11 @@ class DPOLoRADeltaClient(LoRADeltaClient):
             # Each update starts a fresh local AdamW step. Neither client inherits momentum.
             self.trainer.optimizer.state.clear()
             metrics = self.trainer.step(self.pairs[pair_index])
+            if self.on_event is not None:
+                self.on_event({
+                    "event": "optimizer_step", "round": current_round, "client": self.cid,
+                    "local_pair_index": pair_index, **metrics,
+                })
             local_adapter = get_peft_model_state_dict(self.trainer.model)
             self.adapter_schema.validate_tensors(local_adapter)
             delta = compute_lora_delta(local_adapter, global_adapter)
@@ -73,6 +79,11 @@ class _AuditedDPOFedAvg(FedAvgLoRADelta):
         super().__init__(**kwargs)
         self.client_counts = client_counts
         self.reference_sha256 = reference_sha256
+        self.round_started = {}
+
+    def configure_fit(self, server_round, parameters, client_manager):
+        self.round_started[server_round] = time.perf_counter()
+        return super().configure_fit(server_round, parameters, client_manager)
 
     def aggregate_fit(self, server_round, results, failures):
         if failures or len(results) != len(self.client_counts):
@@ -115,8 +126,15 @@ class _AuditedDPOFedAvg(FedAvgLoRADelta):
             np.testing.assert_allclose(actual, expected, atol=1e-7, rtol=0)
         for actual, expected in zip(self.latest_aggregated_delta, expected_delta):
             np.testing.assert_allclose(actual, expected, atol=1e-7, rtol=0)
+        wire_bytes = sum(payload_sizes.values())
+        fp32_bytes = sum(
+            fit.metrics["uncompressed_flower_bytes"] if self.use_adaptive_compression else payload_sizes[proxy.cid]
+            for proxy, fit in results
+        )
         self.round_history[-1].update(
-            uplink_payload_bytes=sum(payload_sizes.values()), client_payload_bytes=payload_sizes,
+            uplink_payload_bytes=wire_bytes, client_payload_bytes=payload_sizes,
+            fp32_equivalent_payload_bytes=fp32_bytes, compression_ratio=fp32_bytes / wire_bytes,
+            compression_reduction_pct=100 * (1 - wire_bytes / fp32_bytes),
             global_before_sha256=incoming_digest, global_after_sha256=_array_digest(observed_global),
             reference_max_abs_error=max(
                 float(np.max(np.abs(actual - expected)))
@@ -130,7 +148,9 @@ class _AuditedDPOFedAvg(FedAvgLoRADelta):
         return aggregate, metrics
 
 
-def run_federated_dpo(trainer, initial_adapter, partitions, held_out, *, use_adaptive_compression, num_rounds=2):
+def run_federated_dpo(
+    trainer, initial_adapter, partitions, held_out, *, use_adaptive_compression, num_rounds=2, on_event=None,
+):
     """Run independent local DPO steps and evaluate global LoRA against one frozen reference."""
     if len(partitions) != 2 or any(not shard for shard in partitions) or not held_out or num_rounds < 1:
         raise ValueError("DPO simulation needs two nonempty clients, held-out data, and at least one round.")
@@ -151,8 +171,15 @@ def run_federated_dpo(trainer, initial_adapter, partitions, held_out, *, use_ada
         schema.validate_arrays(parameters)
         with MODEL_LOCK:
             set_peft_model_state_dict(trainer.model, ndarrays_to_lora_dict(parameters, schema.names))
-            metrics = trainer.evaluate(held_out)
+            metrics = trainer.evaluate(held_out, include_ties=True)
         evaluation.append({"round": server_round, "evaluated_pairs": len(held_out), **metrics})
+        if server_round:
+            row = strategy.round_history[-1]
+            row["runtime_sec"] = time.perf_counter() - strategy.round_started[server_round]
+            if on_event is not None:
+                on_event({"event": "round_completed", "aggregation": row, "evaluation": evaluation[-1]})
+        elif on_event is not None:
+            on_event({"event": "baseline", "evaluation": evaluation[-1]})
         return metrics["dpo_loss"], metrics
 
     with MODEL_LOCK, torch.no_grad():
@@ -169,9 +196,12 @@ def run_federated_dpo(trainer, initial_adapter, partitions, held_out, *, use_ada
     for cid, shard in zip(counts, partitions):
         client = DPOLoRADeltaClient(
             cid, trainer, shard, adapter_schema=schema, use_adaptive_compression=use_adaptive_compression,
+            on_event=on_event,
         )
         manager.register(LocalClientProxy(cid=cid, client=client))
-    Server(client_manager=manager, strategy=strategy).fit(num_rounds=num_rounds, timeout=None)
+    server = Server(client_manager=manager, strategy=strategy)
+    server.set_max_workers(1)
+    server.fit(num_rounds=num_rounds, timeout=None)
     if [row["round"] for row in strategy.round_history] != list(range(1, num_rounds + 1)):
         raise RuntimeError("The DPO simulation did not complete all rounds.")
     if [row["round"] for row in evaluation] != list(range(num_rounds + 1)):

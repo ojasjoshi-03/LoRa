@@ -138,15 +138,20 @@ class LocalDPOTrainer:
         return dpo_loss(policy[:1], policy[1:], reference[:1], reference[1:], beta=self.beta)
 
     @torch.no_grad()
-    def evaluate(self, pairs: Sequence[TokenizedPreference]) -> dict[str, float]:
+    def evaluate(self, pairs: Sequence[TokenizedPreference], *, include_ties: bool = False) -> dict[str, float | int]:
         if not pairs:
             raise ValueError("At least one evaluation pair is required.")
         totals: dict[str, float] = {}
+        ties = 0
         for pair in pairs:
             _, metrics = self._objective(pair)
+            ties += metrics["reward_margin"] == 0
             for name, value in metrics.items():
                 totals[name] = totals.get(name, 0.0) + value
-        return {name: total / len(pairs) for name, total in totals.items()}
+        result = {name: total / len(pairs) for name, total in totals.items()}
+        if include_ties:
+            result["tie_count"] = ties
+        return result
 
     def step(self, pair: TokenizedPreference) -> dict[str, float | int]:
         self.optimizer.zero_grad(set_to_none=True)

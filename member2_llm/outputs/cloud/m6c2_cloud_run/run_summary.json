@@ -1,0 +1,9 @@
+{
+  "status": "PASS",
+  "modes": {
+    "fp32": "PASS",
+    "adaptive": "PASS"
+  },
+  "total_runtime_sec": 126.42304134399978,
+  "recorded_optimizer_steps": 8
+}

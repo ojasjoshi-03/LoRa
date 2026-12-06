@@ -1,0 +1,114 @@
+{
+  "device": "cuda:0",
+  "resources": {
+    "host": {
+      "total_ram_bytes": 13605818368,
+      "available_ram_bytes": 9327411200,
+      "memory_load_pct": 31,
+      "free_disk_bytes": 118268317696,
+      "logical_cpus": 2
+    },
+    "gpu": {
+      "name": "Tesla T4",
+      "free_vram_bytes": 15420162048,
+      "total_vram_bytes": 15637086208
+    },
+    "memory_budget": {
+      "fp32_weight_bytes": 4400193536,
+      "extra_workspace_bytes": 2147483648,
+      "system_reserve_bytes": 2147483648,
+      "required_available_ram_bytes": 9232031744,
+      "federated_host_workspace_bytes": 536870912
+    },
+    "required_free_vram_bytes": 7889854464,
+    "resource_blockers": []
+  },
+  "environment": {
+    "torch": "2.14.1+cu130",
+    "transformers": "5.15.0",
+    "peft": "0.20.0",
+    "accelerate": "1.14.0",
+    "huggingface-hub": "1.27.0",
+    "safetensors": "0.8.0",
+    "python": "3.13.16",
+    "cuda_build": "13.0",
+    "torchao": null,
+    "flwr": "1.37.0"
+  },
+  "status": "READY",
+  "plan": {
+    "dataset_revision": "09be8c5bbc57cb3887f3a9732ad6aa7ec602a1fa",
+    "client_train_source_rows": {
+      "client_0": [
+        56,
+        66,
+        59,
+        71,
+        32,
+        19,
+        55,
+        51
+      ],
+      "client_1": [
+        15,
+        67,
+        80,
+        45,
+        10,
+        47,
+        42,
+        62,
+        26,
+        40,
+        58,
+        1
+      ]
+    },
+    "used_train_source_rows": {
+      "client_0": [
+        56,
+        66
+      ],
+      "client_1": [
+        15,
+        67
+      ]
+    },
+    "held_out_source_rows": [
+      41,
+      23,
+      45,
+      14,
+      24
+    ],
+    "tokenization_rejections": [],
+    "model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0",
+    "model_revision": "fe8a4ea1ffedaf415f4da2f062534de366a451e6",
+    "dataset_sha256": "f0d4d2e8289ecbff6a5c2d9b4520cf296cba435689322dc24b3aed8e418d5872",
+    "initial_sft_sha256": "ba77b41e54efa962878d61c17bf0a50cad5ae4ec3b94f895b567d3d1bf05eb6d",
+    "token_plan_sha256": "18429cb46b79e7f05b2dd19e23e7fac3b93a7aa30c173ad5b2fb480e4c8b3a10",
+    "adapter_schema_version": 1,
+    "adapter_tensors": 88,
+    "trainable_parameters": 1126400,
+    "assigned_pairs": {
+      "client_0": 8,
+      "client_1": 12
+    },
+    "aggregation_weights": {
+      "client_0": 8,
+      "client_1": 12
+    },
+    "pairs_per_client_per_round": 1,
+    "held_out_pairs": 5,
+    "clients": 2,
+    "rounds": 2,
+    "seed": 42,
+    "beta": 0.1,
+    "learning_rate": 0.001,
+    "max_sequence_length": 128,
+    "dtype": "float32",
+    "dp_enabled": false,
+    "masking_enabled": false
+  },
+  "runtime_sec": 38.624098065
+}

@@ -1,0 +1,252 @@
+{
+  "milestone": "M6-C2",
+  "status": "PASS",
+  "execution": "in-process Flower simulation",
+  "device": "Tesla T4",
+  "precision": "float32",
+  "environment": {
+    "torch": "2.14.1+cu130",
+    "transformers": "5.15.0",
+    "peft": "0.20.0",
+    "accelerate": "1.14.0",
+    "huggingface-hub": "1.27.0",
+    "safetensors": "0.8.0",
+    "python": "3.13.16",
+    "cuda_build": "13.0",
+    "torchao": null,
+    "flwr": "1.37.0"
+  },
+  "schema": {
+    "version": 1,
+    "fp32_tensors": 88,
+    "trainable_parameters": 1126400
+  },
+  "plan": {
+    "dataset_revision": "09be8c5bbc57cb3887f3a9732ad6aa7ec602a1fa",
+    "client_train_source_rows": {
+      "client_0": [
+        56,
+        66,
+        59,
+        71,
+        32,
+        19,
+        55,
+        51
+      ],
+      "client_1": [
+        15,
+        67,
+        80,
+        45,
+        10,
+        47,
+        42,
+        62,
+        26,
+        40,
+        58,
+        1
+      ]
+    },
+    "used_train_source_rows": {
+      "client_0": [
+        56,
+        66
+      ],
+      "client_1": [
+        15,
+        67
+      ]
+    },
+    "held_out_source_rows": [
+      41,
+      23,
+      45,
+      14,
+      24
+    ],
+    "tokenization_rejections": [],
+    "model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0",
+    "model_revision": "fe8a4ea1ffedaf415f4da2f062534de366a451e6",
+    "dataset_sha256": "f0d4d2e8289ecbff6a5c2d9b4520cf296cba435689322dc24b3aed8e418d5872",
+    "initial_sft_sha256": "ba77b41e54efa962878d61c17bf0a50cad5ae4ec3b94f895b567d3d1bf05eb6d",
+    "token_plan_sha256": "18429cb46b79e7f05b2dd19e23e7fac3b93a7aa30c173ad5b2fb480e4c8b3a10",
+    "adapter_schema_version": 1,
+    "adapter_tensors": 88,
+    "trainable_parameters": 1126400,
+    "assigned_pairs": {
+      "client_0": 8,
+      "client_1": 12
+    },
+    "aggregation_weights": {
+      "client_0": 8,
+      "client_1": 12
+    },
+    "pairs_per_client_per_round": 1,
+    "held_out_pairs": 5,
+    "clients": 2,
+    "rounds": 2,
+    "seed": 42,
+    "beta": 0.1,
+    "learning_rate": 0.001,
+    "max_sequence_length": 128,
+    "dtype": "float32",
+    "dp_enabled": false,
+    "masking_enabled": false
+  },
+  "train_source_file": "helpful-base/train.jsonl.gz",
+  "test_source_file": "helpful-base/test.jsonl.gz",
+  "train_test_prompt_identities_disjoint": true,
+  "initial_adapter_tensor_sha256": "2fd89bb53b0a9e4afa205250ece0f0c5a3ca1acb1ebcbd605c18c7cc7ac61af9",
+  "shared_reference_sha256": "185af349b0c549fbb6194e9a27b5be2703cd18e197aba562e4e816c1f1344f08",
+  "frozen_base_sha256": "43d0c91cfefff0da0805287e9a89c8bc272f4b64e9180c8e92399b17c9c8e8a9",
+  "reported_reference_and_frozen_base_unchanged": true,
+  "total_recorded_optimizer_steps": 8,
+  "compression_ratio_fp32_over_adaptive": 4.530905275448616,
+  "serialized_uplink_reduction_pct": 77.92935541118794,
+  "combined_run_runtime": {
+    "seconds": 126.42304134399978,
+    "source": "outputs/cloud/m6c2_cloud_run/run_summary.json",
+    "source_kind": "original machine-generated Colab run summary downloaded separately",
+    "source_sha256": "796624d07605abf27ad1aa7d1aca596ea4a238d9f518b04c1d99c98ec0576e9b",
+    "verified_from_run_summary": true
+  },
+  "sum_of_measured_mode_total_runtimes_sec": 71.40926143799993,
+  "held_out_loss_increased_in_both_modes": true,
+  "initial_preference_accuracy_represents_five_ties": true,
+  "runs": {
+    "fp32": {
+      "status": "PASS",
+      "archive": "outputs\\cloud\\EDI_M6C2_fp32_Results.zip",
+      "archive_sha256": "344f35b8d87294d66ead92ec436f78a86da49594c04fe26ab7719e590fee4485",
+      "adapter_directory": "outputs/adapters/m6c2_cloud_fp32_dpo",
+      "evidence_directory": "outputs/cloud/m6c2_cloud_fp32",
+      "adapter_file_sha256": "77d42ddfb74508da84d1b7e17267ac5a132a06e027117d2955f81678a158a0f4",
+      "final_adapter_tensor_sha256": "5463e7d7e6da408d31a64d4f5bab164e8a05b61477e8ad24c95ec02cacb8b0fa",
+      "recorded_optimizer_steps": 4,
+      "processed_pairs_by_client": {
+        "client_0": 2,
+        "client_1": 2
+      },
+      "uplink_payload_bytes": 18067456,
+      "fp32_equivalent_payload_bytes": 18067456,
+      "reported_global_update_l2_norm": 1.0707286531741549,
+      "recomputed_global_update_l2_norm": 1.0707286531741549,
+      "changed_tensors_from_payload": 88,
+      "max_reported_independent_aggregation_error": 9.313225746154785e-10,
+      "max_reported_independent_delta_error": 1.1641532182693481e-10,
+      "mode_total_runtime_sec": 35.52170918999991,
+      "simulation_runtime_sec": 10.31282999899986,
+      "peak_cuda_allocated_bytes": 5367180800,
+      "peak_cuda_reserved_bytes": 5412749312,
+      "peak_host_working_set_bytes_process_to_date": 3385004032,
+      "evaluation": [
+        {
+          "round": 0,
+          "evaluated_pairs": 5,
+          "dpo_loss": 0.6931471805599453,
+          "chosen_reward": 0.0,
+          "rejected_reward": 0.0,
+          "reward_margin": 0.0,
+          "preference_accuracy": 0.0,
+          "tie_count": 5
+        },
+        {
+          "round": 1,
+          "evaluated_pairs": 5,
+          "dpo_loss": 0.6985542375671854,
+          "chosen_reward": 0.05625282287597656,
+          "rejected_reward": 0.06527069091796875,
+          "reward_margin": -0.00901786804199219,
+          "preference_accuracy": 0.4,
+          "tie_count": 0
+        },
+        {
+          "round": 2,
+          "evaluated_pairs": 5,
+          "dpo_loss": 0.7128273222153834,
+          "chosen_reward": 0.07768424987792968,
+          "rejected_reward": 0.11534641265869142,
+          "reward_margin": -0.03766216278076172,
+          "preference_accuracy": 0.2,
+          "tie_count": 0
+        }
+      ],
+      "round_uplink_payload_bytes": [
+        9033728,
+        9033728
+      ],
+      "round_runtime_sec": [
+        2.9160523450000255,
+        2.6517755820000275
+      ]
+    },
+    "adaptive": {
+      "status": "PASS",
+      "archive": "outputs\\cloud\\EDI_M6C2_adaptive_Results.zip",
+      "archive_sha256": "48369da39b840dc56f77afa7acef89e3722bb001c1beba7a4d1ce14e04fac0fc",
+      "adapter_directory": "outputs/adapters/m6c2_cloud_adaptive_dpo",
+      "evidence_directory": "outputs/cloud/m6c2_cloud_adaptive",
+      "adapter_file_sha256": "c80ae22d0697234d3d14f2910abd241dca6ade0c77ad445d52f4785da8c20de0",
+      "final_adapter_tensor_sha256": "686ee911b715bd19df62b9382f0221fa948da7e44f7cf563ba320fa2084ed65c",
+      "recorded_optimizer_steps": 4,
+      "processed_pairs_by_client": {
+        "client_0": 2,
+        "client_1": 2
+      },
+      "uplink_payload_bytes": 3987604,
+      "fp32_equivalent_payload_bytes": 18067456,
+      "reported_global_update_l2_norm": 0.9703577041205339,
+      "recomputed_global_update_l2_norm": 0.9703577041205339,
+      "changed_tensors_from_payload": 88,
+      "max_reported_independent_aggregation_error": 1.0477378964424133e-09,
+      "max_reported_independent_delta_error": 1.1641532182693481e-10,
+      "mode_total_runtime_sec": 35.88755224800002,
+      "simulation_runtime_sec": 11.138632307999842,
+      "peak_cuda_allocated_bytes": 5367180800,
+      "peak_cuda_reserved_bytes": 5416943616,
+      "peak_host_working_set_bytes_process_to_date": 3385004032,
+      "evaluation": [
+        {
+          "round": 0,
+          "evaluated_pairs": 5,
+          "dpo_loss": 0.6931471805599453,
+          "chosen_reward": 0.0,
+          "rejected_reward": 0.0,
+          "reward_margin": 0.0,
+          "preference_accuracy": 0.0,
+          "tie_count": 5
+        },
+        {
+          "round": 1,
+          "evaluated_pairs": 5,
+          "dpo_loss": 0.7006695501664624,
+          "chosen_reward": 0.044542121887207034,
+          "rejected_reward": 0.05801719665527344,
+          "reward_margin": -0.013475074768066402,
+          "preference_accuracy": 0.4,
+          "tie_count": 0
+        },
+        {
+          "round": 2,
+          "evaluated_pairs": 5,
+          "dpo_loss": 0.7171855302065155,
+          "chosen_reward": 0.05297801971435547,
+          "rejected_reward": 0.0991905975341797,
+          "reward_margin": -0.04621257781982422,
+          "preference_accuracy": 0.4,
+          "tie_count": 0
+        }
+      ],
+      "round_uplink_payload_bytes": [
+        1993782,
+        1993822
+      ],
+      "round_runtime_sec": [
+        3.0513913450001837,
+        2.886725207999916
+      ]
+    }
+  }
+}
