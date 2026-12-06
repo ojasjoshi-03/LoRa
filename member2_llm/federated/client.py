@@ -60,6 +60,7 @@ class LoRADeltaClient(NumPyClient):
         adaptive_policy: Optional[AdaptiveCompressionPolicy] = None,
         adapter_schema: Optional[AdapterSchema] = None,
         privacy_processor: Optional[PrivacyProcessor] = None,
+        on_optimizer_step=None,
     ):
         if adapter_schema is not None:
             if parameter_keys is not None and tuple(parameter_keys) != adapter_schema.names:
@@ -71,6 +72,7 @@ class LoRADeltaClient(NumPyClient):
             raise ValueError("A privacy processor requires an adapter schema.")
         self.adapter_schema = adapter_schema
         self.privacy_processor = privacy_processor
+        self.on_optimizer_step = on_optimizer_step
         self.cid = cid
         self.num_examples = num_examples
         self.parameter_keys = list(parameter_keys) if parameter_keys is not None else []
@@ -291,6 +293,11 @@ class LoRADeltaClient(NumPyClient):
             optimizer.step()
 
             loss_val = float(loss.item())
+            if self.on_optimizer_step is not None:
+                self.on_optimizer_step({
+                    "event": "optimizer_step", "round": current_round, "client": self.cid,
+                    "processed_examples": 1, "loss": loss_val,
+                })
             self.last_loss = loss_val
 
             # 5. Extract updated local LoRA parameters

@@ -4,7 +4,8 @@ from typing import Callable
 from data.formatters import alpaca_formatter
 
 class DatasetManager:
-    def __init__(self, dataset_name: str, split: str = "train[:100]", *, local_files_only: bool = False):
+    def __init__(self, dataset_name: str, split: str = "train[:100]", *, local_files_only: bool = False,
+                 revision: str | None = None):
         """
         Manager for loading and formatting datasets.
         
@@ -15,12 +16,14 @@ class DatasetManager:
         self.dataset_name = dataset_name
         self.split = split
         self.local_files_only = local_files_only
+        self.revision = revision
         self.dataset = None
 
     def load(self) -> Dataset:
         """Loads the dataset from Hugging Face."""
         download_config = DownloadConfig(local_files_only=True) if self.local_files_only else None
-        self.dataset = load_dataset(self.dataset_name, split=self.split, download_config=download_config)
+        options = {"revision": self.revision} if self.revision is not None else {}
+        self.dataset = load_dataset(self.dataset_name, split=self.split, download_config=download_config, **options)
         return self.dataset
 
     def format_dataset(self, formatter_fn: Callable) -> Dataset:
@@ -42,6 +45,7 @@ class DatasetManager:
 
 def load_alpaca_holdout(
     num_clients: int, validation_count: int, local_datasets: list[list[str]] | None = None,
+    *, revision: str | None = None,
 ) -> tuple[list[list[str]], list[str], list[int]]:
     """Keep the M2 prefix and all current client partitions out of validation."""
     examples_per_client = 5
@@ -50,9 +54,8 @@ def load_alpaca_holdout(
     training_count = num_clients * examples_per_client
     validation_start = max(100, training_count)
     validation_end = validation_start + validation_count
-    rows = DatasetManager(
-        "tatsu-lab/alpaca", split=f"train[:{validation_end}]", local_files_only=True,
-    ).load()
+    options = {"revision": revision} if revision is not None else {}
+    rows = DatasetManager("tatsu-lab/alpaca", split=f"train[:{validation_end}]", local_files_only=True, **options).load()
     if len(rows) < validation_end:
         raise ValueError("Cached Alpaca does not contain enough rows for the requested held-out split.")
 

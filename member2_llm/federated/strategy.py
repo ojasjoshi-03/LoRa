@@ -49,6 +49,7 @@ class FedAvgLoRADelta(FedAvg):
         adaptive_pruning_sparsity: float = 0.50,
         adaptive_policy: Optional[AdaptiveCompressionPolicy] = None,
         adapter_schema: Optional[AdapterSchema] = None,
+        expected_client_counts: Optional[Dict[str, int]] = None,
         **kwargs,
     ):
         if initial_parameters is not None:
@@ -68,6 +69,12 @@ class FedAvgLoRADelta(FedAvg):
             adapter_schema.validate_arrays(self.current_global_ndarrays)
             parameter_keys = list(adapter_schema.names)
         self.adapter_schema = adapter_schema
+        if expected_client_counts is not None and (
+            adapter_schema is None or not expected_client_counts
+            or any(type(n) is not int or n <= 0 for n in expected_client_counts.values())
+        ):
+            raise ValueError("Strict rounds require a schema and positive integer roster weights.")
+        self.expected_client_counts = dict(expected_client_counts) if expected_client_counts is not None else None
 
         super().__init__(
             fraction_fit=fraction_fit,
@@ -117,16 +124,32 @@ class FedAvgLoRADelta(FedAvg):
             )
         return configured_instructions
 
+    def _check_roster(self, results, failures):
+        if self.expected_client_counts is None:
+            return
+        ids = [proxy.cid for proxy, _ in results]
+        if failures or len(ids) != len(set(ids)) or set(ids) != set(self.expected_client_counts):
+            raise RuntimeError("Round requires every client in the expected roster exactly once.")
+        if any(
+            fit.status.code != flwr_common.Code.OK or type(fit.num_examples) is not int
+            or fit.num_examples != self.expected_client_counts[proxy.cid]
+            for proxy, fit in results
+        ):
+            raise RuntimeError("Rejected non-OK client result or unexpected aggregation weight.")
+
     def aggregate_fit(
         self,
         server_round: int,
         results: List[Tuple[ClientProxy, flwr_common.FitRes]],
         failures: List[Union[Tuple[ClientProxy, flwr_common.FitRes], BaseException]],
+        *,
+        candidate_check=None,
     ) -> Tuple[Optional[flwr_common.Parameters], Dict[str, flwr_common.Scalar]]:
         """
         Aggregates client delta updates using sample-weighted FedAvg and updates
         the global LoRA weights according to the contract formula.
         """
+        self._check_roster(results, failures)
         if not results:
             return None, {}
 
@@ -192,11 +215,14 @@ class FedAvgLoRADelta(FedAvg):
                     self.adapter_schema.validate_arrays(delta_ndarrays)
 
             num_examples = fit_res.num_examples
+            if self.expected_client_counts is not None and not all(np.isfinite(a).all() for a in delta_ndarrays):
+                raise ValueError("Non-finite client delta.")
             client_deltas.append((delta_ndarrays, num_examples))
             client_info.append({
                 "cid": client_proxy.cid,
                 "num_examples": num_examples,
                 "metrics": dict(fit_res.metrics),
+                "payload_bytes": sum(map(len, fit_res.parameters.tensors)),
             })
 
         if not client_deltas:
@@ -204,17 +230,19 @@ class FedAvgLoRADelta(FedAvg):
 
         # 1. Compute sample-weighted average of delta updates
         aggregated_delta = compute_weighted_delta_average(client_deltas)
-        self.latest_aggregated_delta = [d.copy() for d in aggregated_delta]
-
-        # 2. Accumulate delta into global parameters: global[p] = global[p] + agg_delta[p]
-        for i in range(len(self.current_global_ndarrays)):
-            self.current_global_ndarrays[i] = (
-                self.current_global_ndarrays[i] + aggregated_delta[i]
-            ).astype(np.float32)
+        # Verify and serialize the candidate before replacing any accepted state.
+        candidate = [(current + delta).astype(np.float32)
+                     for current, delta in zip(self.current_global_ndarrays, aggregated_delta)]
+        if self.expected_client_counts is not None:
+            self.adapter_schema.validate_arrays(candidate)
+            if not all(np.isfinite(a).all() for a in candidate):
+                raise ValueError("Non-finite global adapter candidate.")
 
         # 3. Track metrics for auditing and test verification
         total_examples = sum(info["num_examples"] for info in client_info)
         delta_norm = float(np.sqrt(sum(np.sum(d ** 2) for d in aggregated_delta)))
+        if self.expected_client_counts is not None and not np.isfinite(delta_norm):
+            raise ValueError("Non-finite aggregate norm.")
 
         round_metric: Dict[str, Any] = {
             "round": server_round,
@@ -223,6 +251,7 @@ class FedAvgLoRADelta(FedAvg):
             "delta_l2_norm": delta_norm,
             "use_adaptive_compression": self.use_adaptive_compression,
             "client_metrics": {info["cid"]: info["metrics"] for info in client_info},
+            "uplink_payload_bytes": sum(info["payload_bytes"] for info in client_info),
         }
 
         if self.use_adaptive_compression:
@@ -243,8 +272,14 @@ class FedAvgLoRADelta(FedAvg):
                 round_metric["total_compressed_bytes"] = tot_comp
                 round_metric["compression_ratio"] = tot_orig / tot_comp if tot_comp > 0 else 1.0
 
-        self.round_history.append(round_metric)
-
-        # 4. Return new global parameters
-        updated_parameters = ndarrays_to_flower_parameters(self.current_global_ndarrays)
+        updated_parameters = self._commit_candidate(candidate, aggregated_delta, round_metric, candidate_check)
         return updated_parameters, {"delta_l2_norm": delta_norm, "total_examples": total_examples}
+
+    def _commit_candidate(self, candidate, aggregated_delta, round_metric, candidate_check):
+        updated_parameters = ndarrays_to_flower_parameters(candidate)
+        if candidate_check is not None:
+            candidate_check(candidate, aggregated_delta, round_metric)
+        self.current_global_ndarrays = candidate
+        self.latest_aggregated_delta = [delta.copy() for delta in aggregated_delta]
+        self.round_history.append(round_metric)
+        return updated_parameters

@@ -38,6 +38,11 @@ def run_federated_simulation(
     evaluation_batch_size: int = 2,
     evaluation_prompts: Tuple[str, ...] = (),
     run_id: Optional[str] = None,
+    model_revision: Optional[str] = None,
+    dataset_revision: Optional[str] = None,
+    learning_rate: float = 2e-4,
+    on_event: Optional[Callable] = None,
+    require_full_participation: bool = False,
 ) -> Dict[str, Any]:
     """
     Executes a Flower simulation demonstrating federated LoRA delta aggregation with weighted FedAvg.
@@ -81,6 +86,8 @@ def run_federated_simulation(
         raise ValueError("Held-out evaluation requires real SFT and a positive validation example count.")
     if evaluation_prompts and not validation_examples:
         raise ValueError("Evaluation prompts require held-out evaluation.")
+    if on_event is not None and not validation_examples:
+        raise ValueError("Execution telemetry requires centralized SFT evaluation.")
     start_time = time.time()
     evaluation_history = []
     response_history = []
@@ -100,13 +107,18 @@ def run_federated_simulation(
             lora_params = config["lora"]
 
             if tokenizer is None:
-                tokenizer = AutoTokenizer.from_pretrained(model_name, local_files_only=bool(validation_examples))
+                revision_options = {"revision": model_revision} if model_revision else {}
+                tokenizer = AutoTokenizer.from_pretrained(
+                    model_name, local_files_only=bool(validation_examples), **revision_options,
+                )
                 if tokenizer.pad_token is None:
                     tokenizer.pad_token = tokenizer.eos_token
 
             if peft_model is None:
+                revision_options = {"revision": model_revision} if model_revision else {}
                 base_model = AutoModelForCausalLM.from_pretrained(
                     model_name, torch_dtype=torch.float32, local_files_only=bool(validation_examples),
+                    **revision_options,
                 )
                 l_cfg = create_lora_config(
                     r=lora_params["r"],
@@ -120,8 +132,9 @@ def run_federated_simulation(
             from data.dataset_manager import load_alpaca_holdout
             from evaluation.causal_lm import CausalLMEvaluator
 
+            revision_options = {"revision": dataset_revision} if dataset_revision else {}
             local_datasets, validation_texts, validation_indices = load_alpaca_holdout(
-                num_clients, validation_examples, local_datasets,
+                num_clients, validation_examples, local_datasets, **revision_options,
             )
             evaluator = CausalLMEvaluator(peft_model, tokenizer, batch_size=evaluation_batch_size)
             evaluation_run_id = run_id or uuid4().hex
@@ -136,6 +149,13 @@ def run_federated_simulation(
                 adapter = ndarrays_to_lora_dict(parameters, adapter_schema.names)
                 metrics = evaluator.evaluate(adapter, validation_texts)
                 evaluation_history.append({"run_id": evaluation_run_id, "round": server_round, **metrics})
+                if on_event is not None:
+                    evaluation = evaluation_history[-1]
+                    if server_round:
+                        on_event({"event": "round_completed", "aggregation": strategy.round_history[-1],
+                                  "evaluation": evaluation})
+                    else:
+                        on_event({"event": "baseline", "evaluation": evaluation})
                 if server_round == 0 and evaluation_prompts:
                     response_history.append({"round": 0, "responses": evaluator.generate(adapter, evaluation_prompts)})
                 return metrics["validation_loss"], metrics
@@ -171,9 +191,13 @@ def run_federated_simulation(
     initial_ndarrays, sorted_keys = lora_dict_to_ndarrays(lora_dict)
     num_tensors = len(adapter_schema.tensors)
     total_params = adapter_schema.parameter_count
+    if on_event is not None:
+        on_event({"event": "prepared", "adapter_schema": adapter_schema.to_manifest()})
 
     if client_sample_counts is None:
         client_sample_counts = [60, 40] if num_clients == 2 else [100 // num_clients] * num_clients
+    if require_full_participation and len(client_sample_counts) != num_clients:
+        raise ValueError("Strict SFT requires one aggregation weight per roster member.")
 
     # 3. Setup Flower Server and Strategy
     strategy = FedAvgLoRADelta(
@@ -185,6 +209,10 @@ def run_federated_simulation(
         use_adaptive_compression=use_adaptive_compression,
         adaptive_pruning_sparsity=adaptive_pruning_sparsity,
         evaluate_fn=evaluate_global,
+        expected_client_counts=(
+            {f"client_{i}": count for i, count in enumerate(client_sample_counts)}
+            if require_full_participation else None
+        ),
     )
 
     client_manager = SimpleClientManager()
@@ -206,6 +234,8 @@ def run_federated_simulation(
             local_dataset=c_dataset,
             peft_model=peft_model,
             tokenizer=tokenizer,
+            learning_rate=learning_rate,
+            on_optimizer_step=on_event,
             use_adaptive_compression=use_adaptive_compression,
             adaptive_pruning_sparsity=adaptive_pruning_sparsity,
         )
@@ -214,6 +244,8 @@ def run_federated_simulation(
         client_manager.register(proxy)
 
     server = Server(client_manager=client_manager, strategy=strategy)
+    if require_full_participation:
+        server.set_max_workers(1)
 
     # 5. Run simulation rounds
     history, elapsed = server.fit(num_rounds=num_rounds, timeout=None)

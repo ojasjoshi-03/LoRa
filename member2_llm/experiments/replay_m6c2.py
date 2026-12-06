@@ -95,6 +95,10 @@ def _weighted_metric(rows, weights, key):
 
 def validate_replay_event(telemetry, event):
     """Apply the unchanged upstream validator, then check replay-specific safety rules."""
+    validate_experiment_event(telemetry, event, source="recorded", extension=EXTENSION)
+
+
+def validate_experiment_event(telemetry, event, *, source, extension):
     telemetry.validate_event(event)
     blocked = telemetry.FORBIDDEN_TELEMETRY_KEYS | EXTRA_FORBIDDEN
 
@@ -111,12 +115,12 @@ def validate_replay_event(telemetry, event):
             _number(value)
 
     check(event)
-    if event["data_source"] != "recorded":
-        raise ValueError("Replay events must be labeled recorded.")
-    if set(event.get("extensions", {})) != {EXTENSION}:
-        raise ValueError("The replay event requires its versioned extension.")
+    if event["data_source"] != source:
+        raise ValueError("Unexpected telemetry source label.")
+    if set(event.get("extensions", {})) != {extension}:
+        raise ValueError("The event requires its versioned extension.")
     if event["configuration"]["dp_enabled"] or event["configuration"]["masking_enabled"]:
-        raise ValueError("Active privacy is outside the recorded bridge contract.")
+        raise ValueError("Active privacy is outside the bridge contract.")
 
 
 def _validate_plan(plan):

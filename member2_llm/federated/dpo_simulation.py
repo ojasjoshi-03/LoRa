@@ -58,7 +58,7 @@ class DPOLoRADeltaClient(LoRADeltaClient):
             if self.on_event is not None:
                 self.on_event({
                     "event": "optimizer_step", "round": current_round, "client": self.cid,
-                    "local_pair_index": pair_index, **metrics,
+                    "local_pair_index": pair_index, "processed_examples": 1, **metrics,
                 })
             local_adapter = get_peft_model_state_dict(self.trainer.model)
             self.adapter_schema.validate_tensors(local_adapter)
@@ -76,7 +76,7 @@ class DPOLoRADeltaClient(LoRADeltaClient):
 
 class _AuditedDPOFedAvg(FedAvgLoRADelta):
     def __init__(self, *, client_counts, reference_sha256, **kwargs):
-        super().__init__(**kwargs)
+        super().__init__(expected_client_counts=client_counts, **kwargs)
         self.client_counts = client_counts
         self.reference_sha256 = reference_sha256
         self.round_started = {}
@@ -86,8 +86,7 @@ class _AuditedDPOFedAvg(FedAvgLoRADelta):
         return super().configure_fit(server_round, parameters, client_manager)
 
     def aggregate_fit(self, server_round, results, failures):
-        if failures or len(results) != len(self.client_counts):
-            raise RuntimeError(f"DPO round {server_round} requires every client to finish successfully.")
+        self._check_roster(results, failures)
         start = self.current_global_ndarrays
         incoming_digest = _array_digest(start)
         updates, counts, payload_sizes = [], [], {}
@@ -120,32 +119,26 @@ class _AuditedDPOFedAvg(FedAvgLoRADelta):
             for tensors in zip(*updates)
         ]
         expected_global = [array.astype(np.float64) + delta for array, delta in zip(start, expected_delta)]
-        aggregate, metrics = super().aggregate_fit(server_round, results, failures)
-        observed_global = flower_parameters_to_ndarrays(aggregate)
-        for actual, expected in zip(observed_global, expected_global):
-            np.testing.assert_allclose(actual, expected, atol=1e-7, rtol=0)
-        for actual, expected in zip(self.latest_aggregated_delta, expected_delta):
-            np.testing.assert_allclose(actual, expected, atol=1e-7, rtol=0)
         wire_bytes = sum(payload_sizes.values())
         fp32_bytes = sum(
             fit.metrics["uncompressed_flower_bytes"] if self.use_adaptive_compression else payload_sizes[proxy.cid]
             for proxy, fit in results
         )
-        self.round_history[-1].update(
-            uplink_payload_bytes=wire_bytes, client_payload_bytes=payload_sizes,
-            fp32_equivalent_payload_bytes=fp32_bytes, compression_ratio=fp32_bytes / wire_bytes,
-            compression_reduction_pct=100 * (1 - wire_bytes / fp32_bytes),
-            global_before_sha256=incoming_digest, global_after_sha256=_array_digest(observed_global),
-            reference_max_abs_error=max(
-                float(np.max(np.abs(actual - expected)))
-                for actual, expected in zip(observed_global, expected_global)
-            ),
-            delta_reference_max_abs_error=max(
-                float(np.max(np.abs(actual - expected)))
-                for actual, expected in zip(self.latest_aggregated_delta, expected_delta)
-            ),
-        )
-        return aggregate, metrics
+        def audit(candidate, delta, metrics):
+            for actual, expected in zip(candidate, expected_global):
+                np.testing.assert_allclose(actual, expected, atol=1e-7, rtol=0)
+            for actual, expected in zip(delta, expected_delta):
+                np.testing.assert_allclose(actual, expected, atol=1e-7, rtol=0)
+            metrics.update(
+                uplink_payload_bytes=wire_bytes, client_payload_bytes=payload_sizes,
+                fp32_equivalent_payload_bytes=fp32_bytes, compression_ratio=fp32_bytes / wire_bytes,
+                compression_reduction_pct=100 * (1 - wire_bytes / fp32_bytes),
+                global_before_sha256=incoming_digest, global_after_sha256=_array_digest(candidate),
+                reference_max_abs_error=max(float(np.max(np.abs(a - b))) for a, b in zip(candidate, expected_global)),
+                delta_reference_max_abs_error=max(float(np.max(np.abs(a - b))) for a, b in zip(delta, expected_delta)),
+            )
+
+        return super().aggregate_fit(server_round, results, failures, candidate_check=audit)
 
 
 def run_federated_dpo(
