@@ -1,5 +1,6 @@
 import os
 import time
+from contextlib import nullcontext
 from typing import Any, Callable, Dict, List, Optional, Tuple
 from uuid import uuid4
 import numpy as np
@@ -44,6 +45,11 @@ def run_federated_simulation(
     on_event: Optional[Callable] = None,
     require_full_participation: bool = False,
     experimental_noise=None,
+    device: str = "cpu",
+    alpaca_parquet=None,
+    audit_fp32: bool = False,
+    diagnostic_phase=nullcontext,
+    on_fit_error=None,
 ) -> Dict[str, Any]:
     """
     Executes a Flower simulation demonstrating federated LoRA delta aggregation with weighted FedAvg.
@@ -134,9 +140,12 @@ def run_federated_simulation(
             from evaluation.causal_lm import CausalLMEvaluator
 
             revision_options = {"revision": dataset_revision} if dataset_revision else {}
-            local_datasets, validation_texts, validation_indices = load_alpaca_holdout(
-                num_clients, validation_examples, local_datasets, **revision_options,
-            )
+            if alpaca_parquet is not None:
+                revision_options["parquet_path"] = alpaca_parquet
+            with diagnostic_phase("sft_dataset_initialization"):
+                local_datasets, validation_texts, validation_indices = load_alpaca_holdout(
+                    num_clients, validation_examples, local_datasets, **revision_options,
+                )
             evaluator = CausalLMEvaluator(peft_model, tokenizer, batch_size=evaluation_batch_size)
             evaluation_run_id = run_id or uuid4().hex
 
@@ -146,9 +155,10 @@ def run_federated_simulation(
                     not strategy.round_history or strategy.round_history[-1]["round"] != server_round
                 ):
                     return None
-                adapter_schema.validate_arrays(parameters)
-                adapter = ndarrays_to_lora_dict(parameters, adapter_schema.names)
-                metrics = evaluator.evaluate(adapter, validation_texts)
+                with diagnostic_phase("baseline_evaluation" if server_round == 0 else "round_evaluation"):
+                    adapter_schema.validate_arrays(parameters)
+                    adapter = ndarrays_to_lora_dict(parameters, adapter_schema.names)
+                    metrics = evaluator.evaluate(adapter, validation_texts)
                 evaluation_history.append({"run_id": evaluation_run_id, "round": server_round, **metrics})
                 if on_event is not None:
                     evaluation = evaluation_history[-1]
@@ -210,6 +220,7 @@ def run_federated_simulation(
         use_adaptive_compression=use_adaptive_compression,
         adaptive_pruning_sparsity=adaptive_pruning_sparsity,
         evaluate_fn=evaluate_global,
+        audit_fp32=audit_fp32,
         expected_client_counts=(
             {f"client_{i}": count for i, count in enumerate(client_sample_counts)}
             if require_full_participation else None
@@ -238,11 +249,12 @@ def run_federated_simulation(
             learning_rate=learning_rate,
             on_optimizer_step=on_event,
             experimental_noise=experimental_noise,
+            device=device,
             use_adaptive_compression=use_adaptive_compression,
             adaptive_pruning_sparsity=adaptive_pruning_sparsity,
         )
         clients.append(client)
-        proxy = LocalClientProxy(cid=cid, client=client)
+        proxy = LocalClientProxy(cid=cid, client=client, on_fit_error=on_fit_error)
         client_manager.register(proxy)
 
     server = Server(client_manager=client_manager, strategy=strategy)

@@ -36,7 +36,7 @@ def check_resources(args, result):
         raise ResourceBlocked(" ".join(decision["resource_blockers"]))
 
 
-def make_plan(model_dir):
+def make_plan(model_dir, *, rounds=ROUNDS):
     from flwr.server import Server
     from transformers import AutoTokenizer
 
@@ -55,7 +55,7 @@ def make_plan(model_dir):
         raise ValueError("The checkpoint differs from the preflight memory budget.")
     tokenizer = AutoTokenizer.from_pretrained(model_dir, local_files_only=True)
     partitions, held_out, split = prepare_preference_splits(
-        tokenizer, seed=local.SEED, max_length=local.MAX_LENGTH, rounds=ROUNDS,
+        tokenizer, seed=local.SEED, max_length=local.MAX_LENGTH, rounds=rounds,
     )
     # Fingerprint the actual token IDs, not just the source-row selection.
     tokens = [[(pair.prompt, pair.chosen, pair.rejected) for pair in shard] for shard in (*partitions, held_out)]
@@ -68,7 +68,7 @@ def make_plan(model_dir):
         "assigned_pairs": {f"client_{i}": len(shard) for i, shard in enumerate(partitions)},
         "aggregation_weights": {f"client_{i}": len(shard) for i, shard in enumerate(partitions)},
         "pairs_per_client_per_round": 1, "held_out_pairs": len(held_out),
-        "clients": 2, "rounds": ROUNDS, "seed": local.SEED, "beta": local.BETA, "learning_rate": 0.001,
+        "clients": 2, "rounds": rounds, "seed": local.SEED, "beta": local.BETA, "learning_rate": 0.001,
         "max_sequence_length": local.MAX_LENGTH, "dtype": "float32", "dp_enabled": False, "masking_enabled": False,
     }
     return plan, partitions, held_out, pad_id, info

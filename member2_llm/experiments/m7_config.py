@@ -79,15 +79,20 @@ def profile(method, *, run_id, output_dir, transport="fp32"):
     }
 
 
-def validate_config(config, member1_config):
+def validate_config(config, member1_config, *, cloud_profile_name=None):
     if not isinstance(config, dict) or not isinstance(config.get("output_dir"), str):
         raise ValueError("A JSON-object config with an explicit output directory is required.")
     if config.get("transport") not in ("fp32", "adaptive_bundle"):
         raise ValueError("Unsupported payload type.")
     if not isinstance(config.get("run_id"), str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", config["run_id"]):
         raise ValueError("Invalid run identity.")
-    expected = profile(config.get("training_method"), run_id=config.get("run_id"),
-                       output_dir=config["output_dir"], transport=config["transport"])
+    if cloud_profile_name is None:
+        expected = profile(config.get("training_method"), run_id=config.get("run_id"),
+                           output_dir=config["output_dir"], transport=config["transport"])
+    else:
+        from cloud.m7_profiles import cloud_profile
+
+        expected = cloud_profile(cloud_profile_name, run_id=config["run_id"], output_dir=config["output_dir"])
     if set(config) != set(expected):
         raise ValueError("The execution config fields must match a supported profile.")
     for field in expected.keys() - {"resources", "run_id", "output_dir"}:

@@ -348,9 +348,10 @@ class LocalClientProxy(ClientProxy):
     with Flower's Server and SimpleClientManager.
     """
 
-    def __init__(self, cid: str, client: NumPyClient):
+    def __init__(self, cid: str, client: NumPyClient, *, on_fit_error=None):
         super().__init__(cid)
         self.client = client
+        self.on_fit_error = on_fit_error
 
     def get_parameters(
         self, ins: flwr_common.GetParametersIns, timeout: Optional[float], group_id: Optional[int] = None
@@ -382,14 +383,15 @@ class LocalClientProxy(ClientProxy):
                 num_examples=num_examples,
                 metrics=metrics,
             )
-        except Exception as e:
-            import traceback
-            traceback.print_exc()
+        except Exception as error:
+            notify = getattr(self, "on_fit_error", None)
+            if notify is not None:
+                notify(error)
             return flwr_common.FitRes(
-                status=flwr_common.Status(flwr_common.Code.FIT_NOT_IMPLEMENTED, str(e)),
+                status=flwr_common.Status(flwr_common.Code.FIT_NOT_IMPLEMENTED, "Client fit failed."),
                 parameters=ndarrays_to_flower_parameters([]),
                 num_examples=0,
-                metrics={"error": str(e)},
+                metrics={},
             )
 
     def evaluate(

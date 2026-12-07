@@ -45,7 +45,7 @@ class DatasetManager:
 
 def load_alpaca_holdout(
     num_clients: int, validation_count: int, local_datasets: list[list[str]] | None = None,
-    *, revision: str | None = None,
+    *, revision: str | None = None, parquet_path=None,
 ) -> tuple[list[list[str]], list[str], list[int]]:
     """Keep the M2 prefix and all current client partitions out of validation."""
     examples_per_client = 5
@@ -55,7 +55,17 @@ def load_alpaca_holdout(
     validation_start = max(100, training_count)
     validation_end = validation_start + validation_count
     options = {"revision": revision} if revision is not None else {}
-    rows = DatasetManager("tatsu-lab/alpaca", split=f"train[:{validation_end}]", local_files_only=True, **options).load()
+    if parquet_path is None:
+        rows = DatasetManager("tatsu-lab/alpaca", split=f"train[:{validation_end}]", local_files_only=True, **options).load()
+    else:
+        from itertools import islice
+
+        from pyarrow.parquet import ParquetFile
+
+        batches = ParquetFile(parquet_path).iter_batches(
+            batch_size=validation_end, columns=["instruction", "input", "output"], use_threads=False,
+        )
+        rows = list(islice((row for batch in batches for row in batch.to_pylist()), validation_end))
     if len(rows) < validation_end:
         raise ValueError("Cached Alpaca does not contain enough rows for the requested held-out split.")
 

@@ -84,7 +84,9 @@ class ExecutionEvidence:
                 schema = AdapterSchema.from_manifest(evidence["adapter_schema"])
             else:
                 schema = self.schema_loader(evidence["adapter_schema"])
-            expected = (88, 1_126_400) if self.config["training_method"] == "sft" else (4, 128)
+            from experiments.m7_config import SFT_MODEL
+
+            expected = (88, 1_126_400) if self.config["model"] == SFT_MODEL else (4, 128)
             if not self.fixture and (len(schema.names), schema.parameter_count) != expected:
                 raise EventRejected("Unexpected adapter schema.")
             self.schema = schema
@@ -106,7 +108,8 @@ class ExecutionEvidence:
             cid = evidence["client"]
             key = (evidence["round"], cid)
             if (
-                evidence["round"] != next_round or cid not in self.config["expected_roster"] or key in self.steps
+                type(evidence["round"]) is not int or evidence["round"] != next_round
+                or cid not in self.config["expected_roster"] or key in self.steps
                 or type(evidence.get("processed_examples")) is not int
                 or evidence["processed_examples"] != self.config["examples_per_local_step"]
             ):
@@ -191,7 +194,8 @@ class ExecutionEvidence:
             },
             "assigned_examples_by_client": c["assigned_examples"], "aggregation_weights": weights,
             "processed_examples_by_client": processed if round_num else None,
-            "recorded_optimizer_steps": sum(count is not None for count in processed),
+            "recorded_optimizer_steps": len(self.steps),
+            "round_optimizer_steps": sum(number == round_num for number, _ in self.steps),
             "aggregation_max_abs_reference_error": _number(row.get("reference_max_abs_error")) if row and privacy is None else None,
             "provenance": {
                 "member1_revision": MEMBER1_REVISION,
@@ -215,13 +219,19 @@ class ExecutionEvidence:
         self.telemetry.write_jsonl_event(self.directory / "events.jsonl", event)
         self.events.append(event)
 
-    def finish(self, backend_result, failure):
-        expected_steps = self.config["rounds"] * self.config["num_clients"] * self.config["optimizer_steps_per_client_round"]
-        complete = (
+    @property
+    def expected_steps(self):
+        return self.config["rounds"] * self.config["num_clients"] * self.config["optimizer_steps_per_client_round"]
+
+    def complete(self, backend_result, failure):
+        return (
             not failure and not self.failed and isinstance(backend_result, dict) and backend_result.get("status") == "PASS"
             and self.baseline and self.completed == list(range(1, self.config["rounds"] + 1))
-            and len(self.steps) == expected_steps
+            and len(self.steps) == self.expected_steps
         )
+
+    def finish(self, backend_result, failure):
+        complete = self.complete(backend_result, failure)
         status = "completed" if complete else "failed"
         if self.trusted_no_export:
             # Local operator return only. No data-dependent summary, events,
@@ -233,7 +243,9 @@ class ExecutionEvidence:
                 "message": "Required successful rounds or optimizer steps were not verified.",
             }
         if failure and not self.failed:
-            self._emit("run_failed", 0, reason=failure["message"])
+            pending_round = len(self.completed) + 1
+            failure_round = pending_round if self.baseline and pending_round <= self.config["rounds"] else 0
+            self._emit("run_failed", failure_round, reason=failure["message"])
         path = self.telemetry.write_run_summary(
             self.directory / "summary.json", run_id=self.config["run_id"], status=status,
             total_rounds=self.config["rounds"], clients_expected=self.config["num_clients"],
@@ -242,7 +254,7 @@ class ExecutionEvidence:
         summary = json.loads(path.read_text(encoding="utf-8"))
         summary["extensions"] = {EXTENSION: {
             "origin_kind": "injected_fixture" if self.fixture else "actual_model",
-            "expected_optimizer_steps": expected_steps, "recorded_optimizer_steps": len(self.steps),
+            "expected_optimizer_steps": self.expected_steps, "recorded_optimizer_steps": len(self.steps),
             "verified_completed_rounds": self.completed, "baseline_verified": self.baseline,
             "failure": failure,
         }}
@@ -252,11 +264,17 @@ class ExecutionEvidence:
 
 def run_experiment(config, *, member1_repo=ROOT.parent / "federated-learning-engine",
                    backends=None, schema_loader=None, lock_path=LOCK, fixture_privacy=None, member3_repo=None,
-                   experimental_noise=None):
+                   experimental_noise=None, cloud_profile_name=None, cloud_diagnostics=None, cloud_control=None):
     member1_config, prepare = load_member1_management(member1_repo)
-    config = validate_config(config, member1_config)
+    config = validate_config(config, member1_config, cloud_profile_name=cloud_profile_name)
     telemetry = load_member1_telemetry(member1_repo)
     fixture = backends is not None
+    if cloud_profile_name is not None and (fixture or fixture_privacy is not None or experimental_noise is not None):
+        raise ValueError("Colab profiles cannot be combined with fixture or experimental privacy.")
+    if (cloud_profile_name is None) != (cloud_diagnostics is None) or (
+        cloud_profile_name is None
+    ) != (cloud_control is None):
+        raise ValueError("Colab execution requires its private diagnostics and attempt directory.")
     if experimental_noise is not None:
         if fixture or fixture_privacy is not None:
             raise ValueError("The experimental SFT option cannot be combined with an injected fixture.")
@@ -294,10 +312,22 @@ def run_experiment(config, *, member1_repo=ROOT.parent / "federated-learning-eng
             if not fixture:
                 from experiments.m7_backends import preflight_runtime
 
-                if experimental_noise is None:
+                if cloud_profile_name is None and experimental_noise is None:
                     observed = preflight_runtime(config, directory)
                     write_json(directory / "resources.json", observed)
-            if experimental_noise is not None:
+            if cloud_profile_name is not None:
+                from cloud.m7_colab_runner import execute_backend, save_approved_result
+
+                write_json(directory / "started.json", {"status": "running", "fixture": False})
+                with cloud_diagnostics.phase("backend"):
+                    with suppress_experimental_output():
+                        result = execute_backend(cloud_profile_name, config, evidence.accept, cloud_control, cloud_diagnostics)
+                if evidence.complete(result, None):
+                    with cloud_diagnostics.phase("save_approved_result"):
+                        save_approved_result(cloud_profile_name, directory, result, evidence.schema)
+                else:
+                    cloud_diagnostics.capture(EventRejected("Missing completed cloud evidence."), "completion_evidence")
+            elif experimental_noise is not None:
                 from federated.experimental_noise import EXTRA_RAM_BYTES, GaussianPostDelta
                 from federated.member3_source import DEFAULT_REPO, REVISION
 
@@ -318,9 +348,13 @@ def run_experiment(config, *, member1_repo=ROOT.parent / "federated-learning-eng
                     backend(config, evidence.accept) if privacy_session is None
                     else backend(config, evidence.accept, privacy_session)
                 )
-        except EventRejected:
+        except EventRejected as error:
+            if cloud_diagnostics is not None:
+                cloud_diagnostics.capture(error)
             failure = {"code": "invalid_evidence", "message": "The backend emitted incompatible execution evidence."}
-        except Exception:
+        except Exception as error:
+            if cloud_diagnostics is not None:
+                cloud_diagnostics.capture(error)
             failure = {"code": "execution_failed", "message": "A resource, runtime, or backend check failed."}
         return evidence.finish(result, failure)
 

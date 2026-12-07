@@ -50,6 +50,7 @@ class FedAvgLoRADelta(FedAvg):
         adaptive_policy: Optional[AdaptiveCompressionPolicy] = None,
         adapter_schema: Optional[AdapterSchema] = None,
         expected_client_counts: Optional[Dict[str, int]] = None,
+        audit_fp32: bool = False,
         **kwargs,
     ):
         if initial_parameters is not None:
@@ -75,6 +76,9 @@ class FedAvgLoRADelta(FedAvg):
         ):
             raise ValueError("Strict rounds require a schema and positive integer roster weights.")
         self.expected_client_counts = dict(expected_client_counts) if expected_client_counts is not None else None
+        if audit_fp32 and (use_adaptive_compression or expected_client_counts is None):
+            raise ValueError("The FP32 reference audit requires the strict uncompressed strategy.")
+        self.audit_fp32 = audit_fp32
 
         super().__init__(
             fraction_fit=fraction_fit,
@@ -272,6 +276,10 @@ class FedAvgLoRADelta(FedAvg):
                 round_metric["total_compressed_bytes"] = tot_comp
                 round_metric["compression_ratio"] = tot_orig / tot_comp if tot_comp > 0 else 1.0
 
+        if self.audit_fp32:
+            round_metric["reference_max_abs_error"] = verify_fp32_aggregate(
+                self.current_global_ndarrays, client_deltas, candidate, aggregated_delta,
+            )
         updated_parameters = self._commit_candidate(candidate, aggregated_delta, round_metric, candidate_check)
         return updated_parameters, {"delta_l2_norm": delta_norm, "total_examples": total_examples}
 
@@ -283,3 +291,16 @@ class FedAvgLoRADelta(FedAvg):
         self.latest_aggregated_delta = [delta.copy() for delta in aggregated_delta]
         self.round_history.append(round_metric)
         return updated_parameters
+
+
+def verify_fp32_aggregate(previous, client_deltas, candidate, aggregated):
+    weights = [weight for _, weight in client_deltas]
+    max_error = 0.0
+    for index, (start, global_value, delta) in enumerate(zip(previous, candidate, aggregated, strict=True)):
+        stack = np.stack([arrays[index].astype(np.float64) for arrays, _ in client_deltas])
+        reference_delta = np.average(stack, weights=weights, axis=0)
+        reference_global = start.astype(np.float64) + reference_delta
+        np.testing.assert_allclose(delta, reference_delta, atol=1e-7, rtol=0)
+        np.testing.assert_allclose(global_value, reference_global, atol=1e-7, rtol=0)
+        max_error = max(max_error, float(np.max(np.abs(global_value - reference_global))))
+    return max_error

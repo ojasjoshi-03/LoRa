@@ -143,6 +143,7 @@ class _AuditedDPOFedAvg(FedAvgLoRADelta):
 
 def run_federated_dpo(
     trainer, initial_adapter, partitions, held_out, *, use_adaptive_compression, num_rounds=2, on_event=None,
+    on_fit_error=None,
 ):
     """Run independent local DPO steps and evaluate global LoRA against one frozen reference."""
     if len(partitions) != 2 or any(not shard for shard in partitions) or not held_out or num_rounds < 1:
@@ -191,7 +192,7 @@ def run_federated_dpo(
             cid, trainer, shard, adapter_schema=schema, use_adaptive_compression=use_adaptive_compression,
             on_event=on_event,
         )
-        manager.register(LocalClientProxy(cid=cid, client=client))
+        manager.register(LocalClientProxy(cid=cid, client=client, on_fit_error=on_fit_error))
     server = Server(client_manager=manager, strategy=strategy)
     server.set_max_workers(1)
     server.fit(num_rounds=num_rounds, timeout=None)
