@@ -1,0 +1,45 @@
+{
+  "run_id": "dpo-fp32",
+  "output_dir": "outputs/m7_colab_runs",
+  "training_method": "dpo",
+  "model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0",
+  "model_revision": "fe8a4ea1ffedaf415f4da2f062534de366a451e6",
+  "initial_adapter": {
+    "kind": "safetensors_sha256",
+    "sha256": "ba77b41e54efa962878d61c17bf0a50cad5ae4ec3b94f895b567d3d1bf05eb6d"
+  },
+  "dataset": "Anthropic/hh-rlhf",
+  "dataset_revision": "09be8c5bbc57cb3887f3a9732ad6aa7ec602a1fa",
+  "partition": "m6c1-official-train-40-60-test-5",
+  "schema_version": 1,
+  "num_clients": 2,
+  "expected_roster": [
+    "client_0",
+    "client_1"
+  ],
+  "rounds": 1,
+  "assigned_examples": {
+    "client_0": 8,
+    "client_1": 12
+  },
+  "aggregation_weights": {
+    "client_0": 8,
+    "client_1": 12
+  },
+  "optimizer_steps_per_client_round": 1,
+  "examples_per_local_step": 1,
+  "learning_rate": 0.001,
+  "seed": 42,
+  "beta": 0.1,
+  "reference_sha256": "ba77b41e54efa962878d61c17bf0a50cad5ae4ec3b94f895b567d3d1bf05eb6d",
+  "max_sequence_length": 128,
+  "transport": "fp32",
+  "device": "cuda:0",
+  "resources": {
+    "min_free_ram_bytes": 9232031744,
+    "min_free_disk_bytes": 5368709120,
+    "max_memory_load_pct": 85
+  },
+  "dp_enabled": false,
+  "masking_enabled": false
+}

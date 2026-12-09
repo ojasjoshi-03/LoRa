@@ -21,7 +21,7 @@ def causal_loss_sum(
     if token_count == 0:
         return 0.0, 0, 0
     nll = F.cross_entropy(
-        logits[:, :-1].float().transpose(1, 2), targets, ignore_index=-100, reduction="sum",
+        logits[:, :-1].float().reshape(-1, logits.size(-1)), targets.reshape(-1), ignore_index=-100, reduction="sum",
     )
     return float(nll.item()), token_count, example_count
 

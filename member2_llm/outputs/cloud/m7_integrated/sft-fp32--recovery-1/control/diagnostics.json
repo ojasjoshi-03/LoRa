@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "message_policy": "omitted",
+  "failures": [
+    {
+      "phase": "baseline_evaluation",
+      "exception_type": "RuntimeError",
+      "traceback": [
+        {
+          "source": "cloud/m7_diagnostics.py",
+          "function": "phase",
+          "line": 51
+        },
+        {
+          "source": "federated/simulation.py",
+          "function": "evaluate_global",
+          "line": 161
+        },
+        {
+          "source": "evaluation/causal_lm.py",
+          "function": "evaluate",
+          "line": 78
+        },
+        {
+          "source": "evaluation/causal_lm.py",
+          "function": "causal_loss_sum",
+          "line": 23
+        },
+        {
+          "source": "torch.nn.functional",
+          "function": "cross_entropy",
+          "line": 3561
+        }
+      ]
+    }
+  ]
+}

@@ -11,9 +11,10 @@ from cloud.m7_colab_runner import verify_source
 from cloud.m7_profiles import ASSET_HASHES, DISABLED_PROFILE, PROFILES, SOURCES
 
 
-DEFAULT_OUTPUT = ROOT / "outputs/cloud/M7_Integrated_Backend_Colab_v2.zip"
+DEFAULT_OUTPUT = ROOT / "outputs/cloud/M7_Integrated_Backend_Colab_v3.zip"
+CAUSAL_LOSS_SHA256 = "a0d2e9f325e09bdad8cdb1b9c8cbefee62ef6ec79d9c789e4c3a6a00208a5e87"
 INPUTS = (
-    "EDI_M7_Integrated_Backend_v2.ipynb", "cloud/README_M7.md",
+    "EDI_M7_Integrated_Backend_v3.ipynb", "cloud/README_M7.md",
     "cloud/m7_archive.py", "cloud/m7_colab_runner.py", "cloud/m7_diagnostics.py", "cloud/m7_profiles.py",
     "cloud/colab_runner.py", "cloud/federated_colab_runner.py",
     "cloud/requirements-colab.txt", "cloud/requirements-m6c2.txt", "cloud/requirements-m7.txt",
@@ -59,6 +60,10 @@ def build_package(output, *, member1_repo, member3_repo):
     for path, expected in ASSET_HASHES.items():
         if hashlib.sha256(contents[path.as_posix()]).hexdigest() != expected:
             raise ValueError(f"Packaged asset failed its expected digest: {path}")
+    loss_source = "evaluation/causal_lm.py"
+    contents[loss_source] = contents[loss_source].replace(b"\r\n", b"\n")
+    if hashlib.sha256(contents[loss_source]).hexdigest() != CAUSAL_LOSS_SHA256:
+        raise ValueError("The packaged evaluator differs from the CUDA-verified correction.")
     manifest = {
         "schema_version": 1,
         "files": {name: hashlib.sha256(value).hexdigest() for name, value in sorted(contents.items())},

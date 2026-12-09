@@ -12,7 +12,7 @@ import zipfile
 import numpy as np
 import pytest
 
-from cloud.build_m7_package import INPUTS, PACKAGE_METADATA, build_package
+from cloud.build_m7_package import CAUSAL_LOSS_SHA256, INPUTS, PACKAGE_METADATA, build_package
 from cloud import m7_colab_runner
 from cloud.m7_archive import MANIFEST, checked_members, extract_package, safe_member
 from cloud.m7_colab_runner import EXPORT_FILES, RUNS, approved_export, attempt_name, export_diagnostics
@@ -38,7 +38,8 @@ def test_exact_package_and_notebook(package, tmp_path):
     assert manifest["upstream_sources"] == SOURCES and manifest["disabled_profiles"] == [DISABLED_PROFILE]
     assert all(not any(token in name.casefold() for token in (".git", "\\", "venv", "cloud_assets")) for name in payload)
     assert all(hashlib.sha256(payload[path.as_posix()]).hexdigest() == value for path, value in ASSET_HASHES.items())
-    notebook = json.loads(payload["EDI_M7_Integrated_Backend_v2.ipynb"])
+    assert hashlib.sha256(payload["evaluation/causal_lm.py"]).hexdigest() == CAUSAL_LOSS_SHA256
+    notebook = json.loads(payload["EDI_M7_Integrated_Backend_v3.ipynb"])
     assert notebook["nbformat"] == 4 and len(notebook["cells"]) == 11
     for cell in notebook["cells"]:
         if cell["cell_type"] == "code":

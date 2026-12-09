@@ -1,0 +1,104 @@
+{
+  "schema_version": "1.0",
+  "run_id": "sft-fp32--recovery-2",
+  "status": "completed",
+  "total_rounds": 1,
+  "completed_rounds": 1,
+  "failed_rounds": 0,
+  "clients_expected": 2,
+  "events_recorded": 2,
+  "error_message": null,
+  "latest_event": {
+    "schema_version": "1.0",
+    "event_type": "round_completed",
+    "run_id": "sft-fp32--recovery-2",
+    "data_source": "live",
+    "model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0",
+    "training_method": "sft",
+    "execution_mode": "in_process_simulation",
+    "status": "completed",
+    "round": 1,
+    "total_rounds": 1,
+    "clients_expected": 2,
+    "clients_completed": 2,
+    "clients_failed": 0,
+    "trainable_parameters": 1126400,
+    "metrics": {
+      "training_loss": 2.2481164932250977,
+      "validation_loss": 2.074770000618948,
+      "preference_accuracy": null,
+      "original_uplink_bytes": 9033728,
+      "transmitted_uplink_bytes": 9033728,
+      "compression_ratio": 1.0,
+      "reduction_percent": 0.0,
+      "overall_sparsity_percent": null,
+      "elapsed_seconds": null,
+      "aggregate_error": null
+    },
+    "configuration": {
+      "compression": "fp32",
+      "dp_enabled": false,
+      "masking_enabled": false,
+      "clipping_bound": null,
+      "noise_multiplier": null,
+      "epsilon": null,
+      "delta": null
+    },
+    "extensions": {
+      "m7_execution_v1": {
+        "origin_kind": "actual_model",
+        "held_out": {
+          "dpo_loss": null,
+          "chosen_reward": null,
+          "rejected_reward": null,
+          "reward_margin": null,
+          "preference_accuracy": null,
+          "tie_count": null,
+          "evaluated_pairs": null,
+          "evaluated_examples": 4,
+          "evaluated_tokens": 284
+        },
+        "assigned_examples_by_client": {
+          "client_0": 5,
+          "client_1": 5
+        },
+        "aggregation_weights": {
+          "client_0": 5,
+          "client_1": 5
+        },
+        "processed_examples_by_client": {
+          "client_0": 1,
+          "client_1": 1
+        },
+        "recorded_optimizer_steps": 2,
+        "round_optimizer_steps": 2,
+        "aggregation_max_abs_reference_error": 9.313225746154785e-10,
+        "provenance": {
+          "member1_revision": "747faa88505ba9a163adb7ed6eeeb0782b70fc45",
+          "profile_model_revision": "fe8a4ea1ffedaf415f4da2f062534de366a451e6",
+          "dataset_revision": "dce01c9b08f87459cf36a430d809084718273017",
+          "partition": "alpaca-train-0-9-holdout-100-103",
+          "initial_adapter": {
+            "kind": "safetensors_sha256",
+            "sha256": "ba77b41e54efa962878d61c17bf0a50cad5ae4ec3b94f895b567d3d1bf05eb6d"
+          },
+          "reference_sha256": null,
+          "schema_version": 1,
+          "seed": 42
+        }
+      }
+    }
+  },
+  "extensions": {
+    "m7_execution_v1": {
+      "origin_kind": "actual_model",
+      "expected_optimizer_steps": 2,
+      "recorded_optimizer_steps": 2,
+      "verified_completed_rounds": [
+        1
+      ],
+      "baseline_verified": true,
+      "failure": null
+    }
+  }
+}

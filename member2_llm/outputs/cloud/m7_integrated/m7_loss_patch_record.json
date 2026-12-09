@@ -1,0 +1,10 @@
+{
+  "patch_id": "m7-deterministic-causal-loss-v1",
+  "source": "evaluation/causal_lm.py",
+  "original_sha256": "801351a5b3a628916385aaf3d02bc213015c3bcba65f951a52dee67e25049a7c",
+  "corrected_sha256": "a0d2e9f325e09bdad8cdb1b9c8cbefee62ef6ec79d9c789e4c3a6a00208a5e87",
+  "reason": "Deterministic CUDA cross-entropy compatibility",
+  "determinism_preserved": true,
+  "synthetic_test_absolute_difference": 0.0,
+  "synthetic_test_valid_tokens": 224
+}

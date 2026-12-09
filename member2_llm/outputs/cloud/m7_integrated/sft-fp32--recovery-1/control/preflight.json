@@ -1,0 +1,86 @@
+{
+  "config": {
+    "run_id": "sft-fp32--recovery-1",
+    "output_dir": "outputs/m7_colab_runs",
+    "training_method": "sft",
+    "model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0",
+    "model_revision": "fe8a4ea1ffedaf415f4da2f062534de366a451e6",
+    "initial_adapter": {
+      "kind": "safetensors_sha256",
+      "sha256": "ba77b41e54efa962878d61c17bf0a50cad5ae4ec3b94f895b567d3d1bf05eb6d"
+    },
+    "dataset": "tatsu-lab/alpaca",
+    "dataset_revision": "dce01c9b08f87459cf36a430d809084718273017",
+    "partition": "alpaca-train-0-9-holdout-100-103",
+    "schema_version": 1,
+    "num_clients": 2,
+    "expected_roster": [
+      "client_0",
+      "client_1"
+    ],
+    "rounds": 1,
+    "assigned_examples": {
+      "client_0": 5,
+      "client_1": 5
+    },
+    "aggregation_weights": {
+      "client_0": 5,
+      "client_1": 5
+    },
+    "optimizer_steps_per_client_round": 1,
+    "examples_per_local_step": 1,
+    "learning_rate": 0.0002,
+    "seed": 42,
+    "beta": null,
+    "reference_sha256": null,
+    "max_sequence_length": 128,
+    "transport": "fp32",
+    "device": "cuda:0",
+    "resources": {
+      "min_free_ram_bytes": 9232031744,
+      "min_free_disk_bytes": 5368709120,
+      "max_memory_load_pct": 85
+    },
+    "dp_enabled": false,
+    "masking_enabled": false
+  },
+  "plan": {
+    "dataset_sha256": "06391b656a06fd3fb9d213160ef2398796c3b7f3dc75ef1e3ced30d461517073",
+    "held_out_examples": 4,
+    "token_plan_sha256": "c89b0bb75f6e3da1ca169a700e0528f02b35600db95053a2c95056f319f383e8"
+  },
+  "resources": {
+    "host": {
+      "total_ram_bytes": 13605810176,
+      "available_ram_bytes": 11518214144,
+      "memory_load_pct": 15,
+      "free_disk_bytes": 118282301440,
+      "logical_cpus": 2
+    },
+    "gpu": {
+      "name": "Tesla T4",
+      "free_vram_bytes": 15527116800,
+      "total_vram_bytes": 15637086208
+    },
+    "memory_budget": {
+      "fp32_weight_bytes": 4400193536,
+      "extra_workspace_bytes": 2147483648,
+      "system_reserve_bytes": 2147483648,
+      "required_available_ram_bytes": 9232031744,
+      "federated_host_workspace_bytes": 536870912
+    },
+    "required_free_vram_bytes": 7889854464,
+    "resource_blockers": []
+  },
+  "environment": {
+    "torch": "2.14.1+cu130",
+    "transformers": "5.15.0",
+    "peft": "0.20.0",
+    "accelerate": "1.14.0",
+    "huggingface-hub": "1.27.0",
+    "safetensors": "0.8.0",
+    "python": "3.13.16",
+    "cuda_build": "13.0",
+    "torchao": null
+  }
+}

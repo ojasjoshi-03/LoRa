@@ -1,6 +1,6 @@
-# Integrated M7 Colab backend v2
+# Integrated M7 Colab backend v3
 
-Open `EDI_M7_Integrated_Backend_v2.ipynb` in a private Linux Colab GPU session. Paste the v2 SHA-256 and use the already uploaded ZIP if present. The extraction target is a fresh `/content/edi_m7_backend_v2` directory. Install the pinned requirements with the notebook's CUDA PyTorch constraint and restart the Python session if needed. Check TorchAO, verify upstream sources, and prepare assets. Start with `sft-fp32` and an explicit `ATTEMPT` such as `recovery-1`. Run its preflight, worker and export cells. Proceed separately with DPO FP32 and DPO adaptive. Use the same attempt ID for the DPO comparison.
+Open `EDI_M7_Integrated_Backend_v3.ipynb` in a private Linux Colab GPU session. Paste the v3 SHA-256 and use the previously uploaded ZIP if present. The extraction target is a fresh `/content/edi_m7_backend_v3` directory. Install the pinned requirements with the notebook's CUDA PyTorch constraint and restart if needed. Check TorchAO, verify upstream sources and prepare assets. Start with `sft-fp32` and a fresh attempt ID. Run its preflight, worker and export cells. Proceed separately with DPO FP32 and DPO adaptive using the same attempt ID for comparison.
 
 | Profile | Acceptance |
 | --- | --- |
@@ -23,4 +23,4 @@ The v1 notebook passed Colab setup and preflight on a Tesla T4. The SFT worker f
 
 An attempt ID reserves separate control and run directories. A failed preflight or worker consumes that identity. After review, choose a fresh ID for any authorized retry and keep the earlier attempt directory. The notebook automatically offers a diagnostic ZIP after a failed preflight or worker. You can also run `python -B -m cloud.m7_colab_runner diagnostics --profile sft-fp32 --attempt recovery-1` to export the approved files. The private diagnostics contain phase, exception type and structural traceback frames. Exception messages, source lines and locals are omitted. Dashboard telemetry keeps generic failures. Diagnostic and result exports are disabled for trusted SFT noise.
 
-v2 has been checked offline. Its integrated Colab execution and formal privacy remain unverified.
+Recovery-1 diagnostics locate the failure at baseline cross-entropy. The operator reproduced the nondeterministic CUDA kernel error under strict determinism. Flattening the shifted scores and targets preserved the summed loss over 224 tokens and recovery-2 completed. Both DPO profiles also completed. v3 packages the verified correction. [Integrated backend results](../results/M7_INTEGRATED_BACKEND_RESULTS.md)

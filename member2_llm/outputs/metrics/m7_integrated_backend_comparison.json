@@ -1,0 +1,465 @@
+{
+  "schema_version": 1,
+  "execution_mode": "in_process_simulation",
+  "evidence_kind": "recorded_actual_model",
+  "runtime": "Google Colab",
+  "gpu": "Tesla T4",
+  "completed_profiles": 3,
+  "validated_optimizer_steps": 6,
+  "initial_m2_sft_adapter_sha256": "ba77b41e54efa962878d61c17bf0a50cad5ae4ec3b94f895b567d3d1bf05eb6d",
+  "profiles": {
+    "sft-fp32": {
+      "run_id": "sft-fp32--recovery-2",
+      "archive": {
+        "filename": "m7_sft-fp32--recovery-2_results.zip",
+        "sha256": "5b994118f98109999def207a6e074e82bbc3ce175bc6561a65ece010fc221c31",
+        "size_bytes": 3830628
+      },
+      "config": {
+        "run_id": "sft-fp32--recovery-2",
+        "output_dir": "outputs/m7_colab_runs",
+        "training_method": "sft",
+        "model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0",
+        "model_revision": "fe8a4ea1ffedaf415f4da2f062534de366a451e6",
+        "initial_adapter": {
+          "kind": "safetensors_sha256",
+          "sha256": "ba77b41e54efa962878d61c17bf0a50cad5ae4ec3b94f895b567d3d1bf05eb6d"
+        },
+        "dataset": "tatsu-lab/alpaca",
+        "dataset_revision": "dce01c9b08f87459cf36a430d809084718273017",
+        "partition": "alpaca-train-0-9-holdout-100-103",
+        "schema_version": 1,
+        "num_clients": 2,
+        "expected_roster": [
+          "client_0",
+          "client_1"
+        ],
+        "rounds": 1,
+        "assigned_examples": {
+          "client_0": 5,
+          "client_1": 5
+        },
+        "aggregation_weights": {
+          "client_0": 5,
+          "client_1": 5
+        },
+        "optimizer_steps_per_client_round": 1,
+        "examples_per_local_step": 1,
+        "learning_rate": 0.0002,
+        "seed": 42,
+        "beta": null,
+        "reference_sha256": null,
+        "max_sequence_length": 128,
+        "transport": "fp32",
+        "device": "cuda:0",
+        "resources": {
+          "min_free_ram_bytes": 9232031744,
+          "min_free_disk_bytes": 5368709120,
+          "max_memory_load_pct": 85
+        },
+        "dp_enabled": false,
+        "masking_enabled": false
+      },
+      "environment": {
+        "torch": "2.14.1+cu130",
+        "transformers": "5.15.0",
+        "peft": "0.20.0",
+        "accelerate": "1.14.0",
+        "huggingface-hub": "1.27.0",
+        "safetensors": "0.8.0",
+        "python": "3.13.16",
+        "cuda_build": "13.0",
+        "torchao": null
+      },
+      "plan": {
+        "dataset_sha256": "06391b656a06fd3fb9d213160ef2398796c3b7f3dc75ef1e3ced30d461517073",
+        "held_out_examples": 4,
+        "token_plan_sha256": "c89b0bb75f6e3da1ca169a700e0528f02b35600db95053a2c95056f319f383e8"
+      },
+      "events_path": "outputs/cloud/m7_integrated/sft-fp32--recovery-2/events.jsonl",
+      "summary_path": "outputs/cloud/m7_integrated/sft-fp32--recovery-2/summary.json",
+      "approved_metrics_path": "outputs/cloud/m7_integrated/sft-fp32--recovery-2/approved_metrics.json",
+      "baseline": {
+        "training_loss": null,
+        "validation_loss": 2.091968751289475,
+        "preference_accuracy": null,
+        "original_uplink_bytes": null,
+        "transmitted_uplink_bytes": null,
+        "compression_ratio": null,
+        "reduction_percent": null,
+        "overall_sparsity_percent": null,
+        "elapsed_seconds": null,
+        "aggregate_error": null
+      },
+      "final": {
+        "training_loss": 2.2481164932250977,
+        "validation_loss": 2.074770000618948,
+        "preference_accuracy": null,
+        "original_uplink_bytes": 9033728,
+        "transmitted_uplink_bytes": 9033728,
+        "compression_ratio": 1.0,
+        "reduction_percent": 0.0,
+        "overall_sparsity_percent": null,
+        "elapsed_seconds": null,
+        "aggregate_error": null
+      },
+      "baseline_held_out": {
+        "dpo_loss": null,
+        "chosen_reward": null,
+        "rejected_reward": null,
+        "reward_margin": null,
+        "preference_accuracy": null,
+        "tie_count": null,
+        "evaluated_pairs": null,
+        "evaluated_examples": 4,
+        "evaluated_tokens": 284
+      },
+      "final_held_out": {
+        "dpo_loss": null,
+        "chosen_reward": null,
+        "rejected_reward": null,
+        "reward_margin": null,
+        "preference_accuracy": null,
+        "tie_count": null,
+        "evaluated_pairs": null,
+        "evaluated_examples": 4,
+        "evaluated_tokens": 284
+      },
+      "completed_rounds": 1,
+      "clients_completed": 2,
+      "validated_optimizer_steps": 2,
+      "processed_examples_by_client": {
+        "client_0": 1,
+        "client_1": 1
+      },
+      "max_abs_aggregation_error": 9.313225746154785e-10,
+      "peak_cuda_allocated_bytes": 4779085824,
+      "adapter_path": "outputs/adapters/m7_cloud_sft_fp32/adapter_model.safetensors",
+      "adapter_sha256": "b0c889bbb8d9efe0612701455cec412aa9d26f6634d4e06973d8864cf98da806",
+      "adapter_update_l2": 0.1686023489583141,
+      "adapter_update_max_abs": 0.0002000425010919571,
+      "changed_tensors": 88,
+      "schema_version": 1,
+      "tensor_count": 88,
+      "trainable_parameters": 1126400,
+      "validation_loss_change": -0.01719875067052712,
+      "baseline_perplexity": 8.100848030238968,
+      "final_perplexity": 7.962714828923804
+    },
+    "dpo-fp32": {
+      "run_id": "dpo-fp32",
+      "archive": {
+        "filename": "m7_dpo-fp32_results.zip",
+        "sha256": "58c70ead5385cf8df91213c35747538ca96efe4c92a7ef4e72685d18b6be3848",
+        "size_bytes": 3826700
+      },
+      "config": {
+        "run_id": "dpo-fp32",
+        "output_dir": "outputs/m7_colab_runs",
+        "training_method": "dpo",
+        "model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0",
+        "model_revision": "fe8a4ea1ffedaf415f4da2f062534de366a451e6",
+        "initial_adapter": {
+          "kind": "safetensors_sha256",
+          "sha256": "ba77b41e54efa962878d61c17bf0a50cad5ae4ec3b94f895b567d3d1bf05eb6d"
+        },
+        "dataset": "Anthropic/hh-rlhf",
+        "dataset_revision": "09be8c5bbc57cb3887f3a9732ad6aa7ec602a1fa",
+        "partition": "m6c1-official-train-40-60-test-5",
+        "schema_version": 1,
+        "num_clients": 2,
+        "expected_roster": [
+          "client_0",
+          "client_1"
+        ],
+        "rounds": 1,
+        "assigned_examples": {
+          "client_0": 8,
+          "client_1": 12
+        },
+        "aggregation_weights": {
+          "client_0": 8,
+          "client_1": 12
+        },
+        "optimizer_steps_per_client_round": 1,
+        "examples_per_local_step": 1,
+        "learning_rate": 0.001,
+        "seed": 42,
+        "beta": 0.1,
+        "reference_sha256": "ba77b41e54efa962878d61c17bf0a50cad5ae4ec3b94f895b567d3d1bf05eb6d",
+        "max_sequence_length": 128,
+        "transport": "fp32",
+        "device": "cuda:0",
+        "resources": {
+          "min_free_ram_bytes": 9232031744,
+          "min_free_disk_bytes": 5368709120,
+          "max_memory_load_pct": 85
+        },
+        "dp_enabled": false,
+        "masking_enabled": false
+      },
+      "environment": {
+        "torch": "2.14.1+cu130",
+        "transformers": "5.15.0",
+        "peft": "0.20.0",
+        "accelerate": "1.14.0",
+        "huggingface-hub": "1.27.0",
+        "safetensors": "0.8.0",
+        "python": "3.13.16",
+        "cuda_build": "13.0",
+        "torchao": null
+      },
+      "plan": {
+        "token_plan_sha256": "18429cb46b79e7f05b2dd19e23e7fac3b93a7aa30c173ad5b2fb480e4c8b3a10",
+        "dataset_sha256": "f0d4d2e8289ecbff6a5c2d9b4520cf296cba435689322dc24b3aed8e418d5872",
+        "initial_sft_sha256": "ba77b41e54efa962878d61c17bf0a50cad5ae4ec3b94f895b567d3d1bf05eb6d"
+      },
+      "events_path": "outputs/cloud/m7_integrated/dpo-fp32/events.jsonl",
+      "summary_path": "outputs/cloud/m7_integrated/dpo-fp32/summary.json",
+      "approved_metrics_path": "outputs/cloud/m7_integrated/dpo-fp32/approved_metrics.json",
+      "baseline": {
+        "training_loss": null,
+        "validation_loss": 0.6931471805599453,
+        "preference_accuracy": 0.0,
+        "original_uplink_bytes": null,
+        "transmitted_uplink_bytes": null,
+        "compression_ratio": null,
+        "reduction_percent": null,
+        "overall_sparsity_percent": null,
+        "elapsed_seconds": null,
+        "aggregate_error": null
+      },
+      "final": {
+        "training_loss": 0.6931471805599452,
+        "validation_loss": 0.6985542375671854,
+        "preference_accuracy": 0.4,
+        "original_uplink_bytes": 9033728,
+        "transmitted_uplink_bytes": 9033728,
+        "compression_ratio": 1.0,
+        "reduction_percent": 0.0,
+        "overall_sparsity_percent": null,
+        "elapsed_seconds": 2.818667387000005,
+        "aggregate_error": null
+      },
+      "baseline_held_out": {
+        "dpo_loss": 0.6931471805599453,
+        "chosen_reward": 0.0,
+        "rejected_reward": 0.0,
+        "reward_margin": 0.0,
+        "preference_accuracy": 0.0,
+        "tie_count": 5,
+        "evaluated_pairs": 5,
+        "evaluated_examples": null,
+        "evaluated_tokens": null
+      },
+      "final_held_out": {
+        "dpo_loss": 0.6985542375671854,
+        "chosen_reward": 0.05625282287597656,
+        "rejected_reward": 0.06527069091796875,
+        "reward_margin": -0.00901786804199219,
+        "preference_accuracy": 0.4,
+        "tie_count": 0,
+        "evaluated_pairs": 5,
+        "evaluated_examples": null,
+        "evaluated_tokens": null
+      },
+      "completed_rounds": 1,
+      "clients_completed": 2,
+      "validated_optimizer_steps": 2,
+      "processed_examples_by_client": {
+        "client_0": 1,
+        "client_1": 1
+      },
+      "max_abs_aggregation_error": 9.313225746154785e-10,
+      "peak_cuda_allocated_bytes": 5367180800,
+      "adapter_path": "outputs/adapters/m7_cloud_dpo_fp32/adapter_model.safetensors",
+      "adapter_sha256": "3cea95c4af613f02c96e71c764985945e04e41327744c1d465b4da8b59ff767b",
+      "adapter_update_l2": 0.7643368598928856,
+      "adapter_update_max_abs": 0.0010000001639127731,
+      "changed_tensors": 88,
+      "schema_version": 1,
+      "tensor_count": 88,
+      "trainable_parameters": 1126400,
+      "initial_adapter_tensor_sha256": "2fd89bb53b0a9e4afa205250ece0f0c5a3ca1acb1ebcbd605c18c7cc7ac61af9",
+      "reference_sha256": "6c182fc7d391fc6a133baa86febe4003544e8a31be5e96c0a3684894652b19e8",
+      "frozen_base_sha256": "43d0c91cfefff0da0805287e9a89c8bc272f4b64e9180c8e92399b17c9c8e8a9"
+    },
+    "dpo-adaptive": {
+      "run_id": "dpo-adaptive",
+      "archive": {
+        "filename": "m7_dpo-adaptive_results.zip",
+        "sha256": "ee36dab9c7f58a998a8b949ace7c643421eedcde21529562e5e81e760e6870de",
+        "size_bytes": 3715983
+      },
+      "config": {
+        "run_id": "dpo-adaptive",
+        "output_dir": "outputs/m7_colab_runs",
+        "training_method": "dpo",
+        "model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0",
+        "model_revision": "fe8a4ea1ffedaf415f4da2f062534de366a451e6",
+        "initial_adapter": {
+          "kind": "safetensors_sha256",
+          "sha256": "ba77b41e54efa962878d61c17bf0a50cad5ae4ec3b94f895b567d3d1bf05eb6d"
+        },
+        "dataset": "Anthropic/hh-rlhf",
+        "dataset_revision": "09be8c5bbc57cb3887f3a9732ad6aa7ec602a1fa",
+        "partition": "m6c1-official-train-40-60-test-5",
+        "schema_version": 1,
+        "num_clients": 2,
+        "expected_roster": [
+          "client_0",
+          "client_1"
+        ],
+        "rounds": 1,
+        "assigned_examples": {
+          "client_0": 8,
+          "client_1": 12
+        },
+        "aggregation_weights": {
+          "client_0": 8,
+          "client_1": 12
+        },
+        "optimizer_steps_per_client_round": 1,
+        "examples_per_local_step": 1,
+        "learning_rate": 0.001,
+        "seed": 42,
+        "beta": 0.1,
+        "reference_sha256": "ba77b41e54efa962878d61c17bf0a50cad5ae4ec3b94f895b567d3d1bf05eb6d",
+        "max_sequence_length": 128,
+        "transport": "adaptive_bundle",
+        "device": "cuda:0",
+        "resources": {
+          "min_free_ram_bytes": 9232031744,
+          "min_free_disk_bytes": 5368709120,
+          "max_memory_load_pct": 85
+        },
+        "dp_enabled": false,
+        "masking_enabled": false
+      },
+      "environment": {
+        "torch": "2.14.1+cu130",
+        "transformers": "5.15.0",
+        "peft": "0.20.0",
+        "accelerate": "1.14.0",
+        "huggingface-hub": "1.27.0",
+        "safetensors": "0.8.0",
+        "python": "3.13.16",
+        "cuda_build": "13.0",
+        "torchao": null
+      },
+      "plan": {
+        "token_plan_sha256": "18429cb46b79e7f05b2dd19e23e7fac3b93a7aa30c173ad5b2fb480e4c8b3a10",
+        "dataset_sha256": "f0d4d2e8289ecbff6a5c2d9b4520cf296cba435689322dc24b3aed8e418d5872",
+        "initial_sft_sha256": "ba77b41e54efa962878d61c17bf0a50cad5ae4ec3b94f895b567d3d1bf05eb6d"
+      },
+      "events_path": "outputs/cloud/m7_integrated/dpo-adaptive/events.jsonl",
+      "summary_path": "outputs/cloud/m7_integrated/dpo-adaptive/summary.json",
+      "approved_metrics_path": "outputs/cloud/m7_integrated/dpo-adaptive/approved_metrics.json",
+      "baseline": {
+        "training_loss": null,
+        "validation_loss": 0.6931471805599453,
+        "preference_accuracy": 0.0,
+        "original_uplink_bytes": null,
+        "transmitted_uplink_bytes": null,
+        "compression_ratio": null,
+        "reduction_percent": null,
+        "overall_sparsity_percent": null,
+        "elapsed_seconds": null,
+        "aggregate_error": null
+      },
+      "final": {
+        "training_loss": 0.6931471805599452,
+        "validation_loss": 0.7006695501664624,
+        "preference_accuracy": 0.4,
+        "original_uplink_bytes": 9033728,
+        "transmitted_uplink_bytes": 1993782,
+        "compression_ratio": 4.530950725806533,
+        "reduction_percent": 77.92957680372932,
+        "overall_sparsity_percent": 18.000000000000004,
+        "elapsed_seconds": 2.7917828470008317,
+        "aggregate_error": null
+      },
+      "baseline_held_out": {
+        "dpo_loss": 0.6931471805599453,
+        "chosen_reward": 0.0,
+        "rejected_reward": 0.0,
+        "reward_margin": 0.0,
+        "preference_accuracy": 0.0,
+        "tie_count": 5,
+        "evaluated_pairs": 5,
+        "evaluated_examples": null,
+        "evaluated_tokens": null
+      },
+      "final_held_out": {
+        "dpo_loss": 0.7006695501664624,
+        "chosen_reward": 0.044542121887207034,
+        "rejected_reward": 0.05801719665527344,
+        "reward_margin": -0.013475074768066402,
+        "preference_accuracy": 0.4,
+        "tie_count": 0,
+        "evaluated_pairs": 5,
+        "evaluated_examples": null,
+        "evaluated_tokens": null
+      },
+      "completed_rounds": 1,
+      "clients_completed": 2,
+      "validated_optimizer_steps": 2,
+      "processed_examples_by_client": {
+        "client_0": 1,
+        "client_1": 1
+      },
+      "max_abs_aggregation_error": 1.0244548334648051e-09,
+      "peak_cuda_allocated_bytes": 5367180800,
+      "adapter_path": "outputs/adapters/m7_cloud_dpo_adaptive/adapter_model.safetensors",
+      "adapter_sha256": "d818573f23b5735a41b1d41c79bd5426ee2a3a2231507adbd776bf9d777432be",
+      "adapter_update_l2": 0.6930771801439184,
+      "adapter_update_max_abs": 0.0010000001639127731,
+      "changed_tensors": 88,
+      "schema_version": 1,
+      "tensor_count": 88,
+      "trainable_parameters": 1126400,
+      "initial_adapter_tensor_sha256": "2fd89bb53b0a9e4afa205250ece0f0c5a3ca1acb1ebcbd605c18c7cc7ac61af9",
+      "reference_sha256": "6c182fc7d391fc6a133baa86febe4003544e8a31be5e96c0a3684894652b19e8",
+      "frozen_base_sha256": "43d0c91cfefff0da0805287e9a89c8bc272f4b64e9180c8e92399b17c9c8e8a9"
+    }
+  },
+  "dpo_comparison": {
+    "serialized_uplink_fp32_bytes": 9033728,
+    "serialized_uplink_adaptive_bytes": 1993782,
+    "compression_ratio": 4.530950725806533,
+    "uplink_reduction_percent": 77.92957680372932,
+    "both_held_out_losses_increased": true
+  },
+  "failed_attempt": {
+    "run_id": "sft-fp32--recovery-1",
+    "archive": {
+      "filename": "m7_sft-fp32--recovery-1_diagnostics.zip",
+      "sha256": "98e8aa1ed3d22e84d068974e4f2dd065550f49c915120f8d3aa66815bb8d91a0",
+      "size_bytes": 5121
+    },
+    "status": "failed",
+    "baseline_verified": false,
+    "validated_optimizer_steps": 0,
+    "diagnostics_path": "outputs/cloud/m7_integrated/sft-fp32--recovery-1/control/diagnostics.json",
+    "phase": "baseline_evaluation",
+    "exception_type": "RuntimeError",
+    "operator_reproduced_cuda_kernel": "nll_loss2d_forward_out_cuda_template"
+  },
+  "loss_patch": {
+    "path": "outputs/cloud/m7_integrated/m7_loss_patch_record.json",
+    "record_sha256": "b18a68f3331d7c4221425612c90d950748ddafc4b5b9e620625710845f7c0531",
+    "patch_id": "m7-deterministic-causal-loss-v1",
+    "source": "evaluation/causal_lm.py",
+    "original_sha256": "801351a5b3a628916385aaf3d02bc213015c3bcba65f951a52dee67e25049a7c",
+    "corrected_sha256": "a0d2e9f325e09bdad8cdb1b9c8cbefee62ef6ec79d9c789e4c3a6a00208a5e87",
+    "reason": "Deterministic CUDA cross-entropy compatibility",
+    "determinism_preserved": true,
+    "synthetic_test_absolute_difference": 0.0,
+    "synthetic_test_valid_tokens": 224
+  },
+  "privacy": {
+    "dp_enabled": false,
+    "masking_enabled": false,
+    "trusted_sft_noise_colab": "disabled"
+  }
+}

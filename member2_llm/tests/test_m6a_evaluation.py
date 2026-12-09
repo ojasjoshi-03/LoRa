@@ -58,6 +58,28 @@ def test_causal_loss_masks_left_and_right_padding_and_ignored_labels():
     assert (tokens, examples) == (3, 2)
 
 
+@pytest.mark.parametrize("batch_size", [1, 3])
+def test_causal_loss_flattened_matches_transposed_reference(batch_size):
+    logits = torch.randn(batch_size, 6, 7, generator=torch.Generator().manual_seed(42))
+    labels = torch.tensor([[4, 1, 2, -100, 0, 2]]).repeat(batch_size, 1)
+    attention = torch.tensor([[0, 1, 1, 1, 0, 0]]).repeat(batch_size, 1)
+    expected_targets = torch.tensor([[-100, 2, -100, -100, -100]]).repeat(batch_size, 1)
+    expected = torch.nn.functional.cross_entropy(
+        logits[:, :-1].transpose(1, 2), expected_targets, ignore_index=-100, reduction="sum",
+    )
+    nll, tokens, examples = causal_loss_sum(logits, labels, attention)
+    assert nll == pytest.approx(expected.item())
+    assert (tokens, examples) == (batch_size, batch_size)
+
+
+@pytest.mark.parametrize("width", [1, 4])
+def test_causal_loss_with_no_valid_targets_returns_zero(width):
+    logits = torch.zeros(2, width, 3)
+    labels = torch.full((2, width), -100, dtype=torch.long)
+    attention = torch.ones_like(labels)
+    assert causal_loss_sum(logits, labels, attention) == (0.0, 0, 0)
+
+
 class TinyTokenizer:
     pad_token_id = 0
 

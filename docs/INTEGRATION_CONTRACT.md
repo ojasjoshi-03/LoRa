@@ -1,5 +1,7 @@
 # M7 integration contract
 
+The M7 freeze records three completed TinyLlama simulations with SFT FP32, DPO FP32 and DPO adaptive uplink. Raw events keep their execution-time `live` value. Consumers replaying the archives should label them recorded actual-model evidence. Controlled privacy fixtures and synthetic simulations have separate provenance. [Dashboard evidence paths](../member2_llm/results/M7_INTEGRATED_BACKEND_RESULTS.md)
+
 Member 2 owns model initialization, local training, the adapter schema, payload codecs, and aggregation. Member 1 provides experiment configuration, run management, and telemetry where those interfaces fit. M7-1 implements recorded replay. The live bridge requirements below define acceptance for a later checkpoint.
 
 ## Run identity and configuration

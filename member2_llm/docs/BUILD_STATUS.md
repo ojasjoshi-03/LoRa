@@ -1,7 +1,6 @@
 # Build Status
 
-**Current Milestone:** M6-C2 — TinyLlama Federated DPO on Colab — PASS
-**Overall Status:** Two-client, two-round TinyLlama DPO verified from Colab artifacts in both in-process Flower modes.
+**Current milestone — M7-FREEZE PASS.** Verified three actual TinyLlama Colab runs with two clients, one round and two validated optimizer steps each. [Integrated backend results](../results/M7_INTEGRATED_BACKEND_RESULTS.md)
 
 ## Completed Tasks
 - Environment setup and pinning of exact versions.
