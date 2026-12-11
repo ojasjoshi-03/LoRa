@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "source": "recorded_actual_inference",
+  "model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0",
+  "revision": "fe8a4ea1ffedaf415f4da2f062534de366a451e6",
+  "tokenizer_revision": "fe8a4ea1ffedaf415f4da2f062534de366a451e6",
+  "device": "Tesla T4",
+  "dtype": "float32",
+  "generation": {
+    "do_sample": false,
+    "num_beams": 1,
+    "max_new_tokens": 24,
+    "use_cache": true
+  },
+  "prompt_format": "tinyllama_chat_template",
+  "template_sha256": "66291cf0045c2425a3a667cf3cbb7af2b11f09e025c02f97245323ab79119362",
+  "prompts": [
+    {
+      "id": "notebook-reuse",
+      "text": "Suggest two ways a school club can reuse half-empty notebooks.",
+      "input_token_count": 32,
+      "input_sha256": "41401fd71c372cccb3e682573b9e16cf5a9e94606e73ff240750aa18bf2b8bb9"
+    },
+    {
+      "id": "bike-safety",
+      "text": "Explain why a bicycle bell is useful in one sentence.",
+      "input_token_count": 29,
+      "input_sha256": "1ae3a52dbc7b8747f8550552e2853aaf995506f8cf11a7d51a3480e84f51e1dd"
+    },
+    {
+      "id": "unit-conversion",
+      "text": "A bottle contains 750 millilitres. How many litres is that?",
+      "input_token_count": 35,
+      "input_sha256": "b9f1bf5462665723cb1126493610255362be97aae093c8b7caf95bbe1df913f0"
+    }
+  ],
+  "checkpoints": [
+    {
+      "id": "m2-sft",
+      "label": "Original M2 SFT",
+      "sha256": "ba77b41e54efa962878d61c17bf0a50cad5ae4ec3b94f895b567d3d1bf05eb6d"
+    },
+    {
+      "id": "m7-sft",
+      "label": "M7 federated SFT",
+      "sha256": "b0c889bbb8d9efe0612701455cec412aa9d26f6634d4e06973d8864cf98da806"
+    },
+    {
+      "id": "m7-dpo-fp32",
+      "label": "M7 DPO FP32",
+      "sha256": "3cea95c4af613f02c96e71c764985945e04e41327744c1d465b4da8b59ff767b"
+    },
+    {
+      "id": "m7-dpo-adaptive",
+      "label": "M7 DPO adaptive",
+      "sha256": "d818573f23b5735a41b1d41c79bd5426ee2a3a2231507adbd776bf9d777432be"
+    }
+  ],
+  "responses": [
+    {
+      "checkpoint_id": "m2-sft",
+      "prompt_id": "notebook-reuse",
+      "response": "1. Donation: The school club can donate the notebooks to a local charity or organization that uses",
+      "generated_token_count": 24,
+      "duration_seconds": 5.9800143610000305
+    },
+    {
+      "checkpoint_id": "m2-sft",
+      "prompt_id": "bike-safety",
+      "response": "A bicycle bell is a useful accessory for cyclists because it helps to alert other cyclists to your presence",
+      "generated_token_count": 24,
+      "duration_seconds": 0.9445224579999376
+    },
+    {
+      "checkpoint_id": "m2-sft",
+      "prompt_id": "unit-conversion",
+      "response": "To find the number of litres in a bottle containing 750 millilitres, you need to",
+      "generated_token_count": 24,
+      "duration_seconds": 0.9612835099999302
+    },
+    {
+      "checkpoint_id": "m7-sft",
+      "prompt_id": "notebook-reuse",
+      "response": "1. Donation: The school club can donate the notebooks to a local charity or organization that uses",
+      "generated_token_count": 24,
+      "duration_seconds": 0.8241831679999905
+    },
+    {
+      "checkpoint_id": "m7-sft",
+      "prompt_id": "bike-safety",
+      "response": "A bicycle bell is a useful accessory for cyclists because it helps to alert other cyclists to your presence",
+      "generated_token_count": 24,
+      "duration_seconds": 0.8147646390000318
+    },
+    {
+      "checkpoint_id": "m7-sft",
+      "prompt_id": "unit-conversion",
+      "response": "To find the number of litres in a bottle containing 750 millilitres, you need to",
+      "generated_token_count": 24,
+      "duration_seconds": 0.8371427459999268
+    },
+    {
+      "checkpoint_id": "m7-dpo-fp32",
+      "prompt_id": "notebook-reuse",
+      "response": "1. Donation: The school club can donate the notebooks to a local charity or organization that uses",
+      "generated_token_count": 24,
+      "duration_seconds": 0.8246263789999375
+    },
+    {
+      "checkpoint_id": "m7-dpo-fp32",
+      "prompt_id": "bike-safety",
+      "response": "A bicycle bell is a useful accessory for cyclists because it helps to alert other cyclists or pedest",
+      "generated_token_count": 24,
+      "duration_seconds": 0.9916115760001958
+    },
+    {
+      "checkpoint_id": "m7-dpo-fp32",
+      "prompt_id": "unit-conversion",
+      "response": "To find the number of litres in a bottle containing 750 millilitres, you need to",
+      "generated_token_count": 24,
+      "duration_seconds": 1.04072337599996
+    },
+    {
+      "checkpoint_id": "m7-dpo-adaptive",
+      "prompt_id": "notebook-reuse",
+      "response": "1. Donation: The school club can donate the notebooks to a local charity or organization that uses",
+      "generated_token_count": 24,
+      "duration_seconds": 1.1497682420001638
+    },
+    {
+      "checkpoint_id": "m7-dpo-adaptive",
+      "prompt_id": "bike-safety",
+      "response": "A bicycle bell is a useful accessory for cyclists because it helps to alert other cyclists or pedest",
+      "generated_token_count": 24,
+      "duration_seconds": 0.9364036199999646
+    },
+    {
+      "checkpoint_id": "m7-dpo-adaptive",
+      "prompt_id": "unit-conversion",
+      "response": "To find the number of litres in a bottle containing 750 millilitres, you need to",
+      "generated_token_count": 24,
+      "duration_seconds": 0.8517753390001417
+    }
+  ]
+}

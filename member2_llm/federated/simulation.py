@@ -50,6 +50,7 @@ def run_federated_simulation(
     audit_fp32: bool = False,
     diagnostic_phase=nullcontext,
     on_fit_error=None,
+    on_simulation_round=None,
 ) -> Dict[str, Any]:
     """
     Executes a Flower simulation demonstrating federated LoRA delta aggregation with weighted FedAvg.
@@ -95,6 +96,8 @@ def run_federated_simulation(
         raise ValueError("Evaluation prompts require held-out evaluation.")
     if on_event is not None and not validation_examples:
         raise ValueError("Execution telemetry requires centralized SFT evaluation.")
+    if on_simulation_round is not None and use_real_sft:
+        raise ValueError("The simulation callback is only available without local model training.")
     start_time = time.time()
     evaluation_history = []
     response_history = []
@@ -209,6 +212,12 @@ def run_federated_simulation(
         client_sample_counts = [60, 40] if num_clients == 2 else [100 // num_clients] * num_clients
     if require_full_participation and len(client_sample_counts) != num_clients:
         raise ValueError("Strict SFT requires one aggregation weight per roster member.")
+
+    if on_simulation_round is not None:
+        def evaluate_global(server_round, _parameters, _config):
+            if server_round and strategy.round_history and strategy.round_history[-1]["round"] == server_round:
+                on_simulation_round(strategy.round_history[-1], total_params)
+            return None
 
     # 3. Setup Flower Server and Strategy
     strategy = FedAvgLoRADelta(

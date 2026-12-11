@@ -75,6 +75,8 @@ tmp_test_output/
 models/
 *.bin
 !outputs/adapters/**/*.safetensors
+/outputs/dashboard_execution/
+/outputs/cloud/*.zip
 
 # ===========================
 # Antigravity / Gemini temp files

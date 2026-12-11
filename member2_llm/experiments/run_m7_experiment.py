@@ -26,8 +26,8 @@ class EventRejected(ValueError):
 @contextmanager
 def exclusive_run(path):
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("x", encoding="utf-8"):
-        pass
+    with path.open("x", encoding="utf-8") as stream:
+        stream.write(str(os.getpid()) + "\n")
     try:
         yield
     finally:

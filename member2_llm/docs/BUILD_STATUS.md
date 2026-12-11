@@ -1,6 +1,8 @@
 # Build Status
 
-**Current milestone — M7-FREEZE PASS.** Verified three actual TinyLlama Colab runs with two clients, one round and two validated optimizer steps each. [Integrated backend results](../results/M7_INTEGRATED_BACKEND_RESULTS.md)
+**Current milestone — M8-FREEZE.** Final dashboard, guarded synthetic execution and local recorded comparisons passed scoped acceptance. M7-FREEZE remains the verified actual-model baseline of three TinyLlama Colab runs with two clients, one round and two validated optimizer steps each. [Final acceptance](../../dashboard/M8_FINAL_SYSTEM_ACCEPTANCE.md) · [Integrated backend results](../results/M7_INTEGRATED_BACKEND_RESULTS.md)
+
+**M7-5 dashboard execution** provides locally guarded synthetic Flower jobs and actual-model CPU profiles. Generated evidence and operational job records are isolated from the frozen cloud evidence. Actual-model launch acceptance remains separate. [Dashboard execution contract](../../dashboard/M7-5-INTEGRATION.md)
 
 ## Completed Tasks
 - Environment setup and pinning of exact versions.
