@@ -154,8 +154,11 @@ class MechanismCapabilities(BaseModel):
 
 @router.get("/capabilities", response_model=MechanismCapabilities)
 def mechanism_capabilities():
-    numpy_ready = importlib.util.find_spec("numpy") is not None
-    privacy_ready = numpy_ready and (ROOT/"privacy-preservation-model"/".git").exists()
+    try:
+        privacy()
+        privacy_ready = True
+    except HTTPException:
+        privacy_ready = False
     return MechanismCapabilities(compression=PYTHON.is_file(), clipping=privacy_ready, noise=privacy_ready,
                                  masking=privacy_ready, accounting=True)
 

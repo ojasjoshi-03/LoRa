@@ -5,3 +5,7 @@
 # Antigravity / Gemini
 .gemini/
 .agents/
+
+# Local copies of pinned upstream sources fetched during setup
+/federated-learning-engine/
+/privacy-preservation-model/

@@ -8,6 +8,7 @@ import '@fontsource/inter/latin-700.css'
 import { brand, navigation } from './branding'
 import { Empty, sourceLabels } from './components'
 import type { Overview } from './contracts'
+import { loadOverview } from './services'
 import { CommandCenter, CompressionLab, Federation, PrivacyLab } from './sections'
 import { Alignment } from './alignment'
 import { Studio, Vault } from './workflows'
@@ -31,10 +32,7 @@ function App(){
   const [error,setError]=useState(false)
   const [revision,reload]=useState(0)
   const [selectedId,setSelected]=useState<string>()
-  const refreshEvidence=useCallback(()=>{
-    fetch('/api/overview').then(response=>{if(!response.ok)throw Error();return response.json() as Promise<Overview>})
-      .then(setData).catch(()=>setError(true))
-  },[])
+  const refreshEvidence=useCallback(()=>reload(current=>current+1),[])
   useEffect(()=>{
     function change(){setPage(route());setMenu(false);window.scrollTo(0,0)}
     window.addEventListener('hashchange',change)
@@ -48,11 +46,12 @@ function App(){
   },[theme,mode,collapsed])
   useEffect(()=>{
     const controller=new AbortController()
-    setData(null);setError(false)
-    fetch('/api/overview',{signal:controller.signal}).then(response=>{
-      if(!response.ok) throw Error('Evidence request failed')
-      return response.json() as Promise<Overview>
-    }).then(setData).catch(error=>{if(error.name!=='AbortError')setError(true)})
+    setError(false)
+    loadOverview(controller.signal).then(result=>{
+      if(!controller.signal.aborted)setData(result)
+    }).catch(()=>{
+      if(!controller.signal.aborted)setError(true)
+    })
     return ()=>controller.abort()
   },[revision])
   const item=navigation.find(item=>item.id===page.section)!
@@ -93,7 +92,7 @@ function App(){
           <button className="icon-button theme-button" aria-label={theme==='dark'?'Switch to light theme':'Switch to dark theme'} onClick={()=>setTheme(theme==='dark'?'light':'dark')}>{theme==='dark'?<Sun size={18}/>:<Moon size={18}/>}</button>
         </div></header>
       <main id="main-content" tabIndex={-1}>
-        {error?<section className="panel error" role="alert"><AlertCircle size={23}/><h1>Evidence API unavailable</h1><p>The studio could not load local evidence.</p><button className="button" onClick={()=>reload(revision+1)}>Retry connection</button></section>:
+        {error?<section className="panel error" role="alert"><AlertCircle size={23}/><h1>Evidence API unavailable</h1><p>Check that the FedAlign server is running and that you opened its localhost URL.</p><button className="button" onClick={refreshEvidence}>Retry connection</button></section>:
         !data?<Empty><span role="status">Loading approved evidence…</span></Empty>:<>
           {data.issues.length>0&&<details className="validation"><summary>{data.issues.length} evidence validation {data.issues.length===1?'issue':'issues'}</summary><ul>{data.issues.map(issue=><li key={issue}>{issue}</li>)}</ul></details>}
           <SelectedSection data={data} runs={runs} selected={selected} select={id=>{setSelected(id);if(page.id)window.location.hash=page.section+'/'+encodeURIComponent(id)}} presentation={presentation} refreshEvidence={refreshEvidence}/>

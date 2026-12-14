@@ -18,6 +18,16 @@ try {
   assert.ok(actual.comparison && actual.runs.length)
   const rejected = await fetch(url+'/api/experiments/'+encodeURIComponent(actual.runs[0].id)+'/artifacts/private.env')
   assert.equal(rejected.status,404)
+  const startup=await browser.newPage()
+  let startupRequests=0
+  await startup.route('**/api/overview',route=>{
+    startupRequests+=1
+    return startupRequests===1?route.abort('connectionrefused'):route.continue()
+  })
+  await startup.goto(url)
+  await startup.getByRole('heading',{name:'Command Center',exact:true,level:1}).waitFor()
+  assert.equal(startupRequests,2)
+  await startup.close()
   const page=await browser.newPage({viewport:{width:1366,height:768},acceptDownloads:true})
   const errors=[]
   const external=[]

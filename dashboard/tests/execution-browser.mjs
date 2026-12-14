@@ -40,7 +40,7 @@ try {
   const stop=page.waitForResponse(r=>r.url().endsWith('/cancel')&&r.request().method()==='POST')
   await named('button','Cancel job').click()
   assert.equal((await stop).status(),200)
-  await page.locator('.badge').getByText('cancelled',{exact:true}).waitFor({timeout:20000})
+  await page.getByLabel('Current job controls').getByText('cancelled',{exact:true}).waitFor({timeout:20000})
   console.log('Browser cancellation confirmed:',first.id)
   await page.getByLabel('rounds',{exact:true}).fill('2')
   await named('button','Run preflight').click()

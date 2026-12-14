@@ -9,6 +9,7 @@ from types import ModuleType, SimpleNamespace
 
 
 REVISION = "e05f498de2dca5c4a3920a74bfef76cf9e9691ed"
+REPOSITORY = "https://github.com/techlead2028/privacy-preservation-model.git"
 DEFAULT_REPO = Path(__file__).resolve().parents[2] / "privacy-preservation-model"
 SOURCE_HASHES = {
     "_arrays": "8815bd0ef73f02773a6e3ff93b08758706c54bcd4a10fcd016e3cabd1520ef79",

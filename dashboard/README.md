@@ -16,22 +16,14 @@ The Command Center and six companion sections read local approved experiment evi
 
 ## Run locally
 
-Use the existing Python 3.11 environment if it already has the pinned packages. For a separate environment, run the following from `dashboard`.
+From the repository root, use the [FedAlign setup guide](../README.md) to install dependencies, fetch the pinned upstream sources, build the frontend, and run the studio.
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.lock
-npm.cmd ci
+```bash
+python run_fedalign.py setup
+python run_fedalign.py start
 ```
 
-Production uses the same local origin for the UI and API.
-
-```powershell
-npm.cmd run build
-.\start.ps1
-```
-
-Open `http://127.0.0.1:8765/`. For development, keep the API running and use `npm.cmd run dev` in a second terminal. Vite serves `http://127.0.0.1:5173/` and proxies `/api` to port 8765. Initial dependency installation requires package access or a populated local cache. Recorded operation after installation and build is offline.
+Open `http://127.0.0.1:8765/`. The production UI and API share this origin. For development, keep the API running and use `npm run dev` from `dashboard` in a second terminal. Vite serves `http://127.0.0.1:5173/` and proxies `/api` to port 8765.
 
 ## Evidence and API
 

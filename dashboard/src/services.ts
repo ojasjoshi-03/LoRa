@@ -1,3 +1,23 @@
+import type { Overview } from './contracts'
+
+export async function loadOverview(signal: AbortSignal): Promise<Overview> {
+  for (const delay of [0, 400, 1000]) {
+    if (delay) await new Promise(resolve => setTimeout(resolve, delay))
+    signal.throwIfAborted()
+    const response = await fetch('/api/overview', {
+      signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
+    }).catch(error => {
+      if (signal.aborted) throw error
+      return null
+    })
+    if (response?.ok) return response.json() as Promise<Overview>
+    if (response && response.status < 500) {
+      throw new Error(`Evidence API returned HTTP ${response.status}`)
+    }
+  }
+  throw new Error('Evidence API did not respond successfully')
+}
+
 export type Observation = 'trusted_aggregate'|'individual_noisy_updates'
 export type MechanismRequests = {
   compression:{tensors:number[][];sparsity:number}

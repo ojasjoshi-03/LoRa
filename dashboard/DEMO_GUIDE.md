@@ -2,16 +2,16 @@
 
 ## Start locally
 
-Use a Windows PowerShell terminal with Node.js 22 and Python 3.11. Set up the dashboard with `npm.cmd ci` and install `requirements.lock` into the dashboard `.venv` once if needed. Build with `npm.cmd run build`. Then use the documented local startup:
+Use the [FedAlign setup guide](../README.md) and run these commands from the project root.
 
-```powershell
-cd C:\Users\joshi\Desktop\EDI\dashboard
-.\start.ps1
+```bash
+python run_fedalign.py setup
+python run_fedalign.py start
 ```
 
 Open [FedAlign](http://127.0.0.1:8765/) and check [API readiness](http://127.0.0.1:8765/api/health). Keep the startup terminal open. End active jobs before stopping the dashboard with Ctrl+C, then start it again from the same directory. The first setup needs the pinned packages or a populated package cache. After setup, the recorded demo uses checked-out evidence, local assets and the localhost API.
 
-The compression workbench and synthetic jobs require the existing pinned `member2_llm\venv` at that exact repo-relative location. Clipping, noise and masking require local NumPy and the sibling Member 3 checkout containing `e05f498de2dca5c4a3920a74bfef76cf9e9691ed`. The synthetic runner also needs the sibling Member 1 checkout containing `747faa88505ba9a163adb7ed6eeeb0782b70fc45`. These source checks read local Git objects. Have the necessary environments and commits in place before going offline. [Dependency and evidence setup](README.md)
+Run setup with `--ml` to add the adaptive codec and synthetic job environment. Standard setup fetches and verifies the two pinned upstream revisions for the coordinator and privacy workbenches. [Dependency and evidence setup](README.md)
 
 ## Open with the problem
 

@@ -5,7 +5,7 @@ from pathlib import Path
 from experiments.m7_config import DPO_DATA_SHA256, SFT_FILE_SHA256, profile
 from experiments.replay_m6c2 import MEMBER1_REPOSITORY, MEMBER1_REVISION, MEMBER1_TELEMETRY_SHA256
 from experiments.m7_config import PINNED_FILES
-from federated.member3_source import REVISION as MEMBER3_REVISION, SOURCE_HASHES
+from federated.member3_source import REPOSITORY as MEMBER3_REPOSITORY, REVISION as MEMBER3_REVISION, SOURCE_HASHES
 
 
 PROFILES = {"sft-fp32": ("sft", "fp32"), "dpo-fp32": ("dpo", "fp32"), "dpo-adaptive": ("dpo", "adaptive_bundle")}
@@ -31,7 +31,7 @@ SOURCES = {
         "files": {**PINNED_FILES, "experiments/telemetry.py": MEMBER1_TELEMETRY_SHA256},
     },
     "member3": {
-        "repository": "https://github.com/techlead2028/privacy-preservation-model.git", "revision": MEMBER3_REVISION,
+        "repository": MEMBER3_REPOSITORY, "revision": MEMBER3_REVISION,
         "files": {f"privacy/{name}.py": value for name, value in SOURCE_HASHES.items()},
     },
 }

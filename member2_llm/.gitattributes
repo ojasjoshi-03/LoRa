@@ -1,4 +1,5 @@
 # Preserve imported cloud evidence and its recorded SHA-256 digests on checkout.
+data/preferences/m6b2_hh_rlhf_subset.json -text whitespace=cr-at-eol
 outputs/cloud/m7_integrated/** -text
 outputs/adapters/m7_cloud_*/adapter_config.json -text
 outputs/metrics/m8_comparative_inference.json -text
